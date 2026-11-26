@@ -1,0 +1,223 @@
+<h2>
+    Route security: <code>canActivate</code>, <code>canMatch</code>, <code>canDeactivate</code>,
+    <code>resolve</code>
+</h2>
+
+<p>
+    Four functions you put on a route to decide <strong>if</strong> it opens,
+    <strong>which</strong> page opens, <strong>if you may leave</strong>, and
+    <strong>what data</strong> it gets first. The demos need <code>npm run dev</code> (fake API on
+    :3000) to log in and to load users. Full guide: <code>ROUTE_SECURITY.md</code> ·
+    <a href="https://angular.dev/guide/routing/route-guards" target="_blank" rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+@if (forbidden(); as url) {
+    <div class="alert alert-danger">
+        <strong>roleGuard</strong> stopped you: <code>{{ url }}</code> needs the
+        <code>admin</code> role. Turn the <em>Admin</em> toggle (navbar) back on, then
+        <a [routerLink]="url">try again</a>.
+    </div>
+}
+
+<div class="alert alert-warning">
+    ⚠️ Guards are <strong>UX</strong>, not security: the whole app is in the browser, anyone can
+    change it or call the API with curl. They stop people from opening a page they can't use. The
+    <strong>server</strong> must check the token and the role on every request (see
+    <a routerLink="/security/authorization">Authorization</a>).
+</div>
+
+<section class="card card-body mb-3">
+    <h3>0. Which tool when?</h3>
+    <p class="mb-2">
+        You are <strong>{{ user()?.name ?? 'logged out' }}</strong>
+        @if (user(); as u) {
+            (<code>{{ u.role }}</code
+            >)
+        }
+        · use the navbar toggles to change that, then open the demos.
+    </p>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Tool</th>
+                    <th>Question</th>
+                    <th>Runs</th>
+                    <th>Says no →</th>
+                    <th>Demo</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>canActivate</code></td>
+                    <td>may you <strong>open</strong> this page?</td>
+                    <td>after the route is chosen</td>
+                    <td>navigation cancelled, or a redirect (<code>UrlTree</code>)</td>
+                    <td><a routerLink="role-area">role-area</a></td>
+                </tr>
+                <tr>
+                    <td><code>canMatch</code></td>
+                    <td>does this route <strong>exist</strong> for you?</td>
+                    <td>while the router picks a route</td>
+                    <td>the router tries the <strong>next</strong> route</td>
+                    <td>
+                        <a routerLink="match">match</a>
+                        <span class="text-body-secondary small">
+                            (now: {{ isAdmin() ? 'admin' : 'user' }} version)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <td><code>canDeactivate</code></td>
+                    <td>may you <strong>leave</strong> this page?</td>
+                    <td>when you navigate away</td>
+                    <td>you stay on the page</td>
+                    <td><a routerLink="unsaved">unsaved</a></td>
+                </tr>
+                <tr>
+                    <td><code>resolve</code></td>
+                    <td>what <strong>data</strong> does the page need first?</td>
+                    <td>after all the guards said yes</td>
+                    <td>(an error cancels the navigation)</td>
+                    <td><a routerLink="resolved">resolved/1</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-body-secondary mb-0">
+        Order on each navigation: <code>canMatch</code> → <code>canDeactivate</code> (old page) →
+        <code>canActivate</code> → <code>resolve</code> → the component is created.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. <code>canActivate</code> + roles in the route <code>data</code></h3>
+    <ul>
+        <li>
+            Recap: <code>authGuard</code> (logged in?) is on
+            <a routerLink="/security/auth-service">Auth service</a>, <code>adminGuard</code> on
+            <a routerLink="/security/authorization">Authorization</a>.
+        </li>
+        <li>
+            One guard per role does not scale. <code>roleGuard</code> reads
+            <code>data: &#123; roles: [RoleEnum.ADMIN] &#125;</code> from the route: the route says
+            who may enter, the guard is written once.
+        </li>
+        <li>
+            Return <code>true</code> to open, or a
+            <code>UrlTree</code> (<code>router.createUrlTree(...)</code>) to redirect. Avoid
+            <code>false</code> + <code>router.navigate()</code>: two navigations racing each other.
+        </li>
+        <li>
+            <code>runGuardsAndResolvers: 'always'</code>: by default the guard only runs again when
+            the params change. The navbar toggles navigate to the <strong>same URL</strong>, so
+            without <code>'always'</code> switching <em>Admin</em> off would not kick you out.
+        </li>
+    </ul>
+    <p>
+        <a class="btn btn-primary btn-sm" routerLink="role-area">Open the role area (admins)</a>
+    </p>
+    <app-code-snippet [code]="snippets.canActivate" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>canMatch</code>: same URL, different page</h3>
+    <ul>
+        <li>
+            <code>false</code> does not block: it says "skip me". The router tries the next route
+            with the same path. Here: admins get <code>AdminMatchComponent</code>, everybody else
+            <code>UserMatchComponent</code>, both at <code>/security/route-security/match</code>.
+        </li>
+        <li>
+            On a <code>loadChildren</code> / <code>loadComponent</code> route: when it says no, the
+            lazy code is <strong>not downloaded</strong>.
+        </li>
+        <li>
+            No route left matches → the <code>**</code> route (404 page) or an error. Never redirect
+            from a <code>canMatch</code> if you want the fallback route to be used.
+        </li>
+    </ul>
+    <p>
+        <a class="btn btn-primary btn-sm" routerLink="match">Open /match</a>
+        <span class="small text-body-secondary ms-2">then flip the Admin toggle</span>
+    </p>
+    <app-code-snippet [code]="snippets.canMatch" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. <code>canDeactivate</code>: unsaved changes</h3>
+    <ul>
+        <li>
+            The guard receives the <strong>component</strong> being left. Give it an interface
+            (<code>HasUnsavedChanges</code>) so one guard works for every form.
+        </li>
+        <li>
+            Keep the "dirty" state in a <strong>signal</strong> / <code>computed()</code>: the guard
+            just calls <code>hasUnsavedChanges()</code>.
+        </li>
+        <li>
+            Refreshing or closing the tab is not a router navigation: the guard does not run there.
+        </li>
+    </ul>
+    <p>
+        <a class="btn btn-primary btn-sm" routerLink="unsaved">Open the form</a>
+    </p>
+    <app-code-snippet [code]="snippets.canDeactivate" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. <code>resolve</code>: load the data before the page</h3>
+    <ul>
+        <li>
+            The router waits for the resolver's Observable / Promise, then opens the page with the
+            data ready. The key in <code>resolve: &#123; user: ... &#125;</code> becomes the input
+            <code>user</code>.
+        </li>
+        <li>
+            The screen does not change while it loads: keep resolvers <strong>fast</strong>, or show
+            a global loading bar. For slow data, <code>httpResource()</code> in the component (with
+            a spinner) is often nicer.
+        </li>
+        <li>
+            An error in a resolver <strong>cancels the navigation</strong>: catch it and return
+            <code>null</code> (or redirect with a <code>RedirectCommand</code>).
+        </li>
+    </ul>
+    <p>
+        <a class="btn btn-primary btn-sm" routerLink="resolved">Open resolved/1</a>
+    </p>
+    <app-code-snippet [code]="snippets.resolve" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <strong>Guards are not security.</strong> Hiding a page does not hide its data: the API
+            must say <code>401</code> / <code>403</code> itself.
+        </li>
+        <li>
+            Redirecting to a page protected by the <strong>same</strong> guard → infinite loop.
+            <code>roleGuard</code> sends you to this page, which has no guard.
+        </li>
+        <li>
+            <code>inject()</code> only works in the guard's body, not inside a
+            <code>setTimeout</code> or a <code>.subscribe()</code> callback.
+        </li>
+        <li>
+            Guards on a parent with <code>children</code> do not re-run when you move between
+            children. Use <code>canActivateChild</code> for that.
+        </li>
+        <li>
+            Several guards in <code>canActivate: [a, b]</code> all run; the first one that says no
+            (or redirects) wins.
+        </li>
+        <li>
+            The input name must match: <code>resolve: &#123; user &#125;</code> ↔
+            <code>user = input()</code>, <code>:id</code> ↔ <code>id = input()</code>. A typo gives
+            <code>undefined</code>, no error.
+        </li>
+    </ul>
+</section>

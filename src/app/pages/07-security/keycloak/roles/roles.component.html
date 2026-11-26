@@ -1,0 +1,124 @@
+<h2>
+    Keycloak: roles + guards
+    <span class="badge text-bg-warning align-middle fs-6">optional add-on</span>
+</h2>
+
+<app-keycloak-status />
+
+@if (forbidden(); as url) {
+    <div class="alert alert-danger" data-testid="keycloak-forbidden">
+        @if (down()) {
+            <code>{{ url }}</code> is protected by Keycloak, and Keycloak is not running.
+        } @else {
+            Blocked by <code>keycloakRoleGuard</code>: <code>{{ url }}</code> needs the realm role
+            <strong>admin</strong>. Log in as <code>bob</code>.
+        }
+    </div>
+}
+
+<section class="card card-body mb-3">
+    <p>
+        Same idea as the <a routerLink="/security/authorization">Authorization page</a>, but the
+        roles come from Keycloak: an admin gives them in the admin console (Users → Role mapping),
+        and they arrive <strong>inside the access token</strong>.
+    </p>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Realm role</th>
+                    <th>Client role</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Meaning</td>
+                    <td>For every app of the realm ("is an employee", "admin")</td>
+                    <td>For one app only ("can edit invoices" in the billing app)</td>
+                </tr>
+                <tr>
+                    <td>In the token</td>
+                    <td><code>realm_access.roles</code></td>
+                    <td><code>resource_access.&lt;clientId&gt;.roles</code></td>
+                </tr>
+                <tr>
+                    <td>keycloak-js</td>
+                    <td><code>hasRealmRole('admin')</code></td>
+                    <td><code>hasResourceRole('editor')</code></td>
+                </tr>
+                <tr>
+                    <td>Here</td>
+                    <td><code>user</code> (everyone), <code>admin</code> (bob)</td>
+                    <td><code>editor</code> (bob)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Your roles, live</h3>
+    @if (_kc.authenticated()) {
+        <p class="mb-2">
+            Realm roles:
+            @for (role of _kc.realmRoles(); track role) {
+                <span class="badge text-bg-secondary me-1">{{ role }}</span>
+            }
+            <br />
+            Client roles (<code>angular-cheatsheet</code>):
+            @for (role of _kc.clientRoles(); track role) {
+                <span class="badge text-bg-info me-1">{{ role }}</span>
+            } @empty {
+                <span class="text-body-secondary">none</span>
+            }
+        </p>
+    } @else {
+        <p class="text-body-secondary">Log in (box above) as bob, then as alice, and compare.</p>
+    }
+
+    <p class="small mb-1">
+        <code>*kaHasRoles</code> (keycloak-angular): the block is only in the page if you have the
+        role.
+    </p>
+    <ul class="list-group mb-3">
+        <li class="list-group-item" *kaHasRoles="['user']; checkRealm: true">
+            ✔ realm role <code>user</code>: everybody logged in sees this
+        </li>
+        <li class="list-group-item" *kaHasRoles="['admin']; checkRealm: true">
+            ✔ realm role <code>admin</code>:
+            <a routerLink="/security/keycloak/roles/admin-area">open the admin area</a>
+        </li>
+        <li class="list-group-item" *kaHasRoles="['editor']">
+            ✔ client role <code>editor</code>: an "Edit" button would go here
+        </li>
+        <li class="list-group-item text-body-secondary">
+            (lines you don't have the role for are not there at all)
+        </li>
+    </ul>
+
+    <p class="mb-0">
+        The guard: <a routerLink="/security/keycloak/roles/admin-area">try the admin area</a>.
+        Logged out → Keycloak's login page. Alice → back here with a message. Bob → in.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>The guard: <code>createAuthGuard</code></h3>
+    <app-code-snippet [code]="snippets.guard" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Show / hide in the template</h3>
+    <app-code-snippet [code]="snippets.directive" />
+</section>
+
+<section class="card card-body">
+    <h3>⚠️ A guard is not security</h3>
+    <p class="mb-0">
+        Guards and <code>*kaHasRoles</code> only hide things: anyone can edit the JavaScript in
+        their browser. The <strong>API</strong> must check the role in the token on every request
+        (<code>403</code>). That's the next page:
+        <a routerLink="/security/keycloak/api">Token to API</a>.
+    </p>
+</section>

@@ -38,13 +38,13 @@ describe('authGuard', () => {
     it('lets a logged-in user in', () => {
         currentUser.set(bob);
 
-        expect(runGuard('/service/get-all')).toBe(true);
+        expect(runGuard('/data/crud/get-all')).toBe(true);
     });
 
     it('sends a logged-out user to the auth page, with the returnUrl', () => {
-        const result = runGuard('/service/get-all') as UrlTree;
+        const result = runGuard('/data/crud/get-all') as UrlTree;
 
         expect(result).toBeInstanceOf(UrlTree);
-        expect(result.toString()).toBe('/auth/auth-service?returnUrl=%2Fservice%2Fget-all');
+        expect(result.toString()).toBe('/security/auth-service?returnUrl=%2Fdata%2Fcrud%2Fget-all');
     });
 });

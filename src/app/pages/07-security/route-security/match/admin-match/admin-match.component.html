@@ -1,0 +1,16 @@
+<h2>🛠️ <code>/match</code>: admin version</h2>
+
+<section class="card card-body mb-3 border-success">
+    <p>
+        <code>adminMatchGuard</code> returned <code>true</code>, so the router used the
+        <strong>first</strong> <code>'match'</code> route and loaded
+        <code>AdminMatchComponent</code>.
+    </p>
+    <p class="mb-0">
+        Switch <em>Admin</em> off in the navbar: same URL, but now the first route does not match
+        and you get the <strong>user version</strong>. The code of a route that never matches is
+        never downloaded (lazy loading).
+    </p>
+</section>
+
+<a routerLink="/security/route-security">← Back to route security</a>

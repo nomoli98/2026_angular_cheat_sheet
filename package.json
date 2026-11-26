@@ -15,7 +15,12 @@
         "api": "json-server --watch fake-api/db.json --port 3000",
         "api:auth": "node fake-api/auth-server.js",
         "api:slow": "json-server --watch fake-api/db.json --port 3000 --delay 1000",
-        "api:reset": "node -e \"require('fs').copyFileSync('fake-api/db.seed.json','fake-api/db.json')\""
+        "api:reset": "node -e \"require('fs').copyFileSync('fake-api/db.seed.json','fake-api/db.json')\"",
+        "predev:keycloak": "npm run predev",
+        "dev:keycloak": "concurrently -k -n api,auth,kc-api,keycloak,ng -c cyan,yellow,green,red,magenta \"npm:api\" \"npm:api:auth\" \"npm:api:keycloak\" \"npm:keycloak\" \"npm:start\"",
+        "api:keycloak": "node fake-api/keycloak-server.mjs",
+        "keycloak": "docker compose -f keycloak/docker-compose.yml up",
+        "keycloak:down": "docker compose -f keycloak/docker-compose.yml down"
     },
     "private": true,
     "packageManager": "npm@12.2.1",
@@ -29,6 +34,8 @@
         "bcryptjs": "^3.0.3",
         "bootstrap": "^5.3.9",
         "highlight.js": "^11.12.0",
+        "keycloak-angular": "^22.0.0",
+        "keycloak-js": "^26.2.5",
         "rxjs": "~7.8.0",
         "tslib": "^2.3.0"
     },
@@ -38,9 +45,11 @@
         "@angular/compiler-cli": "^22.3.0",
         "@playwright/test": "^1.65.1",
         "concurrently": "^10.0.7",
+        "jose": "^6.2.18",
         "jsdom": "^30.0.0",
         "json-server": "^0.17.4",
         "jsonwebtoken": "^9.0.3",
+        "jwks-rsa": "^4.1.0",
         "prettier": "^3.8.1",
         "typescript": "~6.0.2",
         "vitest": "^5.0.0"

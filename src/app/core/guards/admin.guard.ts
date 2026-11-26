@@ -10,9 +10,11 @@ export const adminGuard: CanActivateFn = (_route, state) => {
 
     const router = inject(Router);
     if (!user) {
-        return router.createUrlTree(['/auth/auth-service'], {
+        return router.createUrlTree(['/security/auth-service'], {
             queryParams: { returnUrl: state.url },
         });
     }
-    return router.createUrlTree(['/auth/authorization'], { queryParams: { forbidden: state.url } });
+    return router.createUrlTree(['/security/authorization'], {
+        queryParams: { forbidden: state.url },
+    });
 };

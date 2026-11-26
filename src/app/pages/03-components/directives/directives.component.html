@@ -1,0 +1,100 @@
+<h2>Custom directives</h2>
+
+<p>
+    A component = a class <strong>+ its own HTML</strong>. A directive = a class
+    <strong>added to an existing element</strong> to change its look or behaviour:
+    <code>&lt;p appHighlight&gt;</code>. Write one when you'd copy-paste the same event handlers on
+    many elements. Full guide: <code>DIRECTIVES.md</code> ·
+    <a
+        href="https://angular.dev/guide/directives/attribute-directives"
+        target="_blank"
+        rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. <code>appHighlight</code>: host events + host bindings + an input</h3>
+    <p appHighlight class="p-2 rounded border">Hover me (default colour: yellow)</p>
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <label for="color" class="form-label mb-0">Colour:</label>
+        <input
+            id="color"
+            type="color"
+            class="form-control form-control-color"
+            [value]="color()"
+            (input)="color.set($any($event.target).value)"
+        />
+    </div>
+    <p [appHighlight]="color()" class="p-2 rounded border">Hover me ({{ color() }})</p>
+    <ul>
+        <li>
+            <code>host: &#123; '(mouseenter)': ... &#125;</code> listens to the element's events.
+        </li>
+        <li><code>host: &#123; '[style.x]': ... &#125;</code> binds the element's properties.</li>
+        <li>
+            An input with the <strong>same name as the selector</strong> lets you write
+            <code>appHighlight="red"</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.highlight" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>appAutofocus</code>: touch the DOM element</h3>
+    <input
+        appAutofocus
+        class="form-control mb-3"
+        placeholder="I was focused when the page opened"
+    />
+    <p>
+        <code>inject(ElementRef).nativeElement</code> is the element the directive sits on.
+        <code>afterNextRender</code> waits until it's on the screen.
+    </p>
+    <app-code-snippet [code]="snippets.autofocus" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. <code>appConfirmClick</code>: a directive with an output</h3>
+    <ul class="list-group mb-3">
+        @for (name of items(); track name) {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                {{ name }}
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    [appConfirmClick]="'Delete ' + name + '?'"
+                    (confirmed)="remove(name)"
+                >
+                    Delete
+                </button>
+            </li>
+        } @empty {
+            <li class="list-group-item text-body-secondary">
+                Everybody is gone. Reload the page to get them back.
+            </li>
+        }
+    </ul>
+    <app-code-snippet [code]="snippets.confirmClick" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            The directive does nothing and there's no error → it's missing from the component's
+            <code>imports</code> (Angular sees an unknown attribute and ignores it).
+        </li>
+        <li>
+            <em>"Can't bind to 'appHighlight' since it isn't a known property"</em> → same cause,
+            with <code>[appHighlight]</code>.
+        </li>
+        <li>
+            Prefix your selectors (<code>app</code>) so they never clash with real HTML attributes.
+        </li>
+        <li>
+            You've already used built-in directives: <code>routerLink</code>, <code>ngModel</code>,
+            <code>formControlName</code>.
+        </li>
+    </ul>
+</section>

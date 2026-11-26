@@ -1,0 +1,193 @@
+@if (showBack()) {
+    <a routerLink="/" class="btn btn-sm btn-link px-0">← Home</a>
+}
+
+<h2>{{ heading() ?? 'ActivatedRoute' }}</h2>
+<p class="text-body-secondary">
+    Change the id, the tab or the page: the URL changes, Angular <strong>reuses</strong> this
+    component, and you can see which ways follow.
+</p>
+
+<!-- ── 1. Param :id ─────────────────────────────────────── -->
+<h3 class="h5 mt-4">1. Param <code>:id</code></h3>
+
+<nav class="d-flex flex-wrap gap-2 mb-3">
+    @for (n of ids; track n) {
+        <!-- queryParamsHandling="preserve": keep ?tab and ?page when the id changes -->
+        <a
+            class="btn btn-sm btn-outline-primary"
+            [routerLink]="['/routing/activated-route', n]"
+            queryParamsHandling="preserve"
+            routerLinkActive="active"
+            >{{ n }}</a
+        >
+    }
+</nav>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr>
+            <th>Way</th>
+            <th>Code</th>
+            <th>Value</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr [class.table-warning]="_snapshotId !== _signalId()">
+            <td>2.1 snapshot</td>
+            <td><code>snapshot.paramMap.get('id')</code></td>
+            <td>
+                <code>{{ _snapshotId }}</code>
+                @if (_snapshotId !== _signalId()) {
+                    <span class="badge text-bg-warning ms-2">stale: read once</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>2.2 subscribe</td>
+            <td><code>paramMap.subscribe(...)</code></td>
+            <td>
+                <code>{{ _subscribeId() }}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>2.3 toSignal</td>
+            <td><code>toSignal(paramMap.pipe(...))</code></td>
+            <td>
+                <code>{{ _signalId() }}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>2.4 input()</td>
+            <td><code>id = input&lt;string&gt;()</code></td>
+            <td>
+                <code>{{ id() }}</code>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ── 2. Query params ──────────────────────────────────── -->
+<h3 class="h5 mt-4">2. Query params <code>?tab=</code> <code>&amp;page=</code></h3>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @for (t of tabs; track t) {
+        <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            [class.active]="_tab() === t"
+            (click)="setQuery({ tab: t })"
+        >
+            {{ t }}
+        </button>
+    }
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="setQuery({ tab: null })">
+        remove ?tab
+    </button>
+
+    <span class="vr mx-2"></span>
+
+    <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="_page() <= 1"
+        (click)="setQuery({ page: _page() - 1 })"
+    >
+        ‹ page
+    </button>
+    <span>page {{ _page() }}</span>
+    <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="setQuery({ page: _page() + 1 })"
+    >
+        page ›
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="setQuery({ page: null })">
+        remove ?page
+    </button>
+</div>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr>
+            <th>Way</th>
+            <th>Code</th>
+            <th>Value</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>ActivatedRoute</td>
+            <td><code>queryParamMap.get('tab') ?? 'details'</code></td>
+            <td>
+                <code>{{ _tabFromRoute() }}</code>
+            </td>
+        </tr>
+        <tr [class.table-warning]="tab() === undefined">
+            <td>input() raw</td>
+            <td><code>tab = input&lt;string&gt;()</code></td>
+            <td>
+                <code>{{ tab() ?? 'undefined' }}</code>
+                @if (tab() === undefined) {
+                    <span class="badge text-bg-warning ms-2">not in the URL → undefined</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>input() + default</td>
+            <td><code>computed(() =&gt; tab() ?? 'details')</code></td>
+            <td>
+                <code>{{ _tab() }}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>input() as a number</td>
+            <td><code>computed(() =&gt; Number(page() ?? 1))</code></td>
+            <td>
+                <code>{{ _page() }}</code> ({{ _page() + 1 }} = a real number, not '{{
+                    page() ?? 1
+                }}1')
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ── 3. Route data ────────────────────────────────────── -->
+<h3 class="h5 mt-4">
+    3. Route data
+    <small class="text-body-secondary">(not in the URL, set in activated-route.routes.ts)</small>
+</h3>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr>
+            <th>Way</th>
+            <th>Code</th>
+            <th>Value</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>ActivatedRoute</td>
+            <td><code>snapshot.data['heading']</code></td>
+            <td>
+                <code>{{ _dataFromRoute['heading'] }}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>input()</td>
+            <td><code>heading = input&lt;string&gt;()</code></td>
+            <td>
+                <code>{{ heading() }}</code>
+            </td>
+        </tr>
+        <tr>
+            <td>input()</td>
+            <td><code>showBack = input(false)</code></td>
+            <td>
+                <code>{{ showBack() }}</code>
+            </td>
+        </tr>
+    </tbody>
+</table>

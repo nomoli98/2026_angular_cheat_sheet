@@ -1,0 +1,189 @@
+<h2>
+    Keycloak: SSO, social login, account &amp; theming
+    <span class="badge text-bg-warning align-middle fs-6">optional add-on</span>
+</h2>
+
+<app-keycloak-status />
+
+<section class="card card-body mb-3">
+    <h3>1. Single sign-on (SSO)</h3>
+    <p>
+        When you log in, Keycloak keeps a <strong>session</strong> (a cookie on
+        <code>localhost:8080</code>). Every app of the realm that redirects to Keycloak is logged in
+        at once, without the password. That's why companies use it: one login for the intranet, the
+        HR tool, the wiki...
+    </p>
+    <p class="mb-2">Try it with the account console, a second app of the same realm:</p>
+    <ol>
+        <li>Log in here (box above).</li>
+        <li>
+            Open <a [href]="_accountUrl" target="_blank" rel="noopener">the account console</a> in a
+            new tab: you're in, <strong>no password asked</strong>.
+        </li>
+        <li>
+            There, click your name → <strong>Sign out</strong>. Come back to this tab and wait ~5 s:
+            the box above says "Not logged in". keycloak-js checks the session in a hidden iframe
+            (<code>checkLoginIframe</code>, on by default).
+        </li>
+        <li>
+            The other way: <code>keycloak.logout()</code> here ends the session
+            <strong>everywhere</strong> ("single logout").
+        </li>
+    </ol>
+    <p class="small text-body-secondary mb-0">
+        Two apps with two different realms = two separate logins. Same realm, two clients = SSO.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Social login (Google, GitHub...)</h3>
+    <p>
+        Keycloak becomes the middleman: it shows "Log in with GitHub", talks to GitHub, creates (or
+        finds) the Keycloak user, and gives <strong>your</strong> app a normal Keycloak token. Your
+        Angular code doesn't change, and your API only ever trusts Keycloak.
+    </p>
+    <app-code-snippet [code]="snippets.social" />
+
+    <details class="mt-3">
+        <summary>
+            Keep it in <code>realm-export.json</code> (not set up in this repo: it needs your own
+            GitHub secret)
+        </summary>
+        <p class="mt-2">
+            An identity provider can live in the realm file like the rest. The secret must not:
+            Keycloak replaces <code>${{ '{' }}GITHUB_CLIENT_SECRET{{ '}' }}</code> with the
+            environment variable when it imports the file.
+        </p>
+        <app-code-snippet [code]="snippets.socialRealm" />
+    </details>
+
+    @if (_kc.status() === 'up' && !_kc.authenticated()) {
+        <div class="mt-3">
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-dark"
+                (click)="_kc.login(undefined, 'github')"
+            >
+                Log in with GitHub (idpHint)
+            </button>
+            <span class="small text-body-secondary ms-2">
+                Without the GitHub provider, Keycloak ignores the hint and shows its normal page.
+            </span>
+        </div>
+    }
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. The account console &amp; required actions</h3>
+    <p>
+        Don't build "edit my profile", "change my password" or "2FA" pages: Keycloak has them. Send
+        the user there, they come back to the app when done.
+    </p>
+    @if (_kc.authenticated()) {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-primary" (click)="_kc.accountManagement()">
+                My account
+            </button>
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="requiredAction('UPDATE_PASSWORD')"
+            >
+                Change my password
+            </button>
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="requiredAction('CONFIGURE_TOTP')"
+            >
+                Set up 2FA
+            </button>
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="requiredAction('UPDATE_PROFILE')"
+            >
+                Edit my profile
+            </button>
+        </div>
+    }
+    <app-code-snippet [code]="snippets.account" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. The realm settings you'll touch most</h3>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th>I want...</th>
+                    <th>Admin console</th>
+                    <th>Here</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>A "Register" link</td>
+                    <td>Realm settings → Login → User registration</td>
+                    <td>ON</td>
+                </tr>
+                <tr>
+                    <td>"Forgot password?"</td>
+                    <td>Realm settings → Login → Forgot password (+ Email tab: SMTP server)</td>
+                    <td>ON (no SMTP: mails not sent)</td>
+                </tr>
+                <tr>
+                    <td>Verified emails</td>
+                    <td>Realm settings → Login → Verify email (needs SMTP)</td>
+                    <td>OFF</td>
+                </tr>
+                <tr>
+                    <td>Log in with the email</td>
+                    <td>Realm settings → Login → Login with email / Email as username</td>
+                    <td>email or username</td>
+                </tr>
+                <tr>
+                    <td>Strong passwords</td>
+                    <td>Authentication → Policies → Password policy</td>
+                    <td>none</td>
+                </tr>
+                <tr>
+                    <td>2FA for everyone</td>
+                    <td>Authentication → Required actions → Configure OTP: Default action ON</td>
+                    <td>OFF (button above)</td>
+                </tr>
+                <tr>
+                    <td>Extra fields (phone, company)</td>
+                    <td>Realm settings → User profile → Create attribute</td>
+                    <td>none</td>
+                </tr>
+                <tr>
+                    <td>Shorter / longer sessions</td>
+                    <td>Realm settings → Sessions + Tokens</td>
+                    <td>token 5 min, idle 30 min</td>
+                </tr>
+                <tr>
+                    <td>Brute-force protection</td>
+                    <td>Realm settings → Security defenses → Brute force detection</td>
+                    <td>OFF (turn it ON in production)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card card-body">
+    <h3>5. Theming: make Keycloak's pages look like your app</h3>
+    <p>
+        The login, register, account pages and emails are Keycloak <strong>themes</strong>
+        (FreeMarker templates + CSS). Most projects only change colors, logo and texts: extend the
+        default theme and add one CSS file.
+    </p>
+    <app-code-snippet [code]="snippets.theme" />
+    <p class="small text-body-secondary mt-2 mb-0">
+        Want the login page written in React / Angular-like components? Look at
+        <a href="https://www.keycloakify.dev" target="_blank" rel="noopener">Keycloakify</a>: it
+        builds a Keycloak theme from a React project. Not set up in this repo:
+        <a routerLink="/security/keycloak/setup">back to setup</a>.
+    </p>
+</section>

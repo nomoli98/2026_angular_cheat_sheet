@@ -1,0 +1,152 @@
+<h2>HttpClient, RxJS, <code>httpResource</code></h2>
+
+<p>
+    How to get data from an API and show it, with the three states every request has:
+    <strong>loading</strong>, <strong>error</strong>, <strong>data</strong>. The demos call the fake
+    API (<code>npm run dev</code>). Full guide: <code>HTTP.md</code> ·
+    <a href="https://angular.dev/guide/http" target="_blank" rel="noopener">Angular docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>0. Setup (once)</h3>
+    <p class="mb-0">
+        <code>provideHttpClient(withFetch())</code> in <code>app.config.ts</code>. Without it:
+        <em>NullInjectorError: No provider for HttpClient</em>.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. <code>httpResource()</code>: reading data, the signal way</h3>
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="id.update((i) => (i > 1 ? i - 1 : 1))"
+        >
+            ←
+        </button>
+        <span
+            >id = <strong>{{ id() }}</strong></span
+        >
+        <button type="button" class="btn btn-outline-secondary" (click)="id.update((i) => i + 1)">
+            →
+        </button>
+        <button type="button" class="btn btn-link" (click)="user.reload()">reload()</button>
+    </div>
+
+    <div class="border rounded p-3 mb-3">
+        @if (user.isLoading()) {
+            <div class="spinner-border spinner-border-sm" role="status"></div>
+            Loading...
+        } @else if (user.error(); as err) {
+            <div class="text-danger">❌ {{ message(err) }}</div>
+        } @else if (user.hasValue()) {
+            <strong>{{ user.value().name }}</strong> · {{ user.value().email }} ·
+            <span class="badge text-bg-secondary">{{ user.value().role }}</span>
+        }
+    </div>
+    <ul>
+        <li>
+            The URL is a function that reads <code>id()</code>: change the id → a new GET, the old
+            one is cancelled. No <code>subscribe</code>, nothing to clean up.
+        </li>
+        <li>
+            <code>value()</code>, <code>isLoading()</code>, <code>error()</code>,
+            <code>hasValue()</code> are signals: perfect for <code>&#64;if</code>.
+        </li>
+        <li>Go past the last id → a <strong>404</strong> lands in <code>error()</code>.</li>
+        <li>
+            Only for <strong>reading</strong> (GET). To save (POST / PUT / PATCH / DELETE) use
+            <code>HttpClient</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.resource" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>HttpClient</code>: the classic way (and for writes)</h3>
+    <div class="d-flex gap-2 mb-3">
+        <button type="button" class="btn btn-primary" (click)="loadAll()" [disabled]="loading()">
+            GET /people
+        </button>
+        <button
+            type="button"
+            class="btn btn-outline-danger"
+            (click)="loadAll(true)"
+            [disabled]="loading()"
+        >
+            GET /nope (404)
+        </button>
+    </div>
+    <div class="border rounded p-3 mb-3">
+        @if (loading()) {
+            <div class="spinner-border spinner-border-sm" role="status"></div>
+            Loading...
+        } @else if (error(); as err) {
+            <div class="text-danger">❌ {{ err }}</div>
+        } @else {
+            @for (u of users(); track u.id) {
+                <span class="badge text-bg-light border me-1">{{ u.name }}</span>
+            } @empty {
+                <span class="text-body-secondary">Nothing loaded yet.</span>
+            }
+        }
+    </div>
+    <ul>
+        <li>
+            <code>http.get&lt;T&gt;()</code> returns an <strong>Observable</strong>: nothing is sent
+            until someone <code>subscribe()</code>s.
+        </li>
+        <li>
+            Put the calls in a <strong>service</strong>, return the Observable, subscribe in the
+            component (or convert with <code>firstValueFrom</code> / <code>toSignal</code>).
+        </li>
+        <li>
+            One HTTP call = one value then complete: no need to unsubscribe. Long-lived streams
+            (route params, <code>interval</code>, a form's <code>valueChanges</code>) do need it.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.client" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. RxJS operators: a live search</h3>
+    <input
+        type="search"
+        class="form-control mb-2"
+        placeholder="Type a name, an email... (json-server ?q=)"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+    />
+    <p class="small text-body-secondary">
+        {{ searching() ? 'Searching...' : results().length + ' result(s)' }}
+    </p>
+    <ul>
+        @for (u of results(); track u.id) {
+            <li>
+                {{ u.name }} <span class="text-body-secondary">({{ u.email }})</span>
+            </li>
+        }
+    </ul>
+    <app-code-snippet [code]="snippets.rxjs" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. Errors</h3>
+    <ul>
+        <li>
+            <code>status 0</code> = the request never reached a server: API down, wrong port,
+            <strong>CORS</strong>.
+        </li>
+        <li>
+            <code>4xx</code> = your request is wrong (401 not logged in, 403 forbidden, 404...).
+        </li>
+        <li><code>5xx</code> = the server crashed.</li>
+        <li>
+            <code>catchError</code> in a service: transform or log, then
+            <code>throwError</code> again so the component knows. Errors for every request (401 →
+            logout) go in an <strong>interceptor</strong> (see <code>core/interceptors/</code>).
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.errors" />
+</section>

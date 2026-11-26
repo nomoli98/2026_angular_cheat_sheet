@@ -1,0 +1,88 @@
+<h2>Services + dependency injection</h2>
+
+<p>
+    A component should only <strong>show things and react to the user</strong>. Everything else
+    (calling the API, sharing data between pages, business rules) goes in a
+    <strong>service</strong>: a class Angular creates for you and hands to whoever asks with
+    <code>inject()</code>. Full guide: <code>SERVICES.md</code> ·
+    <a href="https://angular.dev/guide/di" target="_blank" rel="noopener">Angular docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>Live: one shared service, two components</h3>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4 border rounded p-3"><app-shop name="Shop A" /></div>
+        <div class="col-md-4 border rounded p-3"><app-shop name="Shop B" /></div>
+        <div class="col-md-4 border rounded p-3">
+            <p class="fw-semibold mb-2">This page: {{ cart.count() }} item(s)</p>
+            <p class="fs-4 mb-2">{{ cart.items().join(' ') || '—' }}</p>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="cart.clear()">
+                Clear
+            </button>
+        </div>
+    </div>
+    <p class="mb-0">
+        Shop A and Shop B never talk to each other: they both <code>inject(CartService)</code> and
+        get <strong>the same instance</strong>. Leave the page and come back: the cart is still
+        there (the service lives as long as the app).
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Write a service</h3>
+    <ul>
+        <li>
+            <code>&#64;Service()</code> (Angular 22) = available everywhere, one instance for the
+            whole app. Older code and most tutorials write
+            <code>&#64;Injectable(&#123; providedIn: 'root' &#125;)</code>: same thing.
+        </li>
+        <li>
+            Keep the writable signal <strong>private</strong>, expose <code>asReadonly()</code>:
+            only the service can change its data.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.service" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Use it: <code>inject()</code></h3>
+    <p>
+        <code>inject()</code> works in a field or the constructor (an <em>injection context</em>),
+        not in a method or a <code>setTimeout</code>.
+    </p>
+    <app-code-snippet [code]="snippets.inject" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. One per app, or one per component?</h3>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <app-local-counter />
+        <app-local-counter />
+        <app-local-counter />
+    </div>
+    <p>
+        Each button lists <code>CounterService</code> in its own <code>providers</code> → three
+        separate counters. Useful for state that belongs to one component and its children (a form
+        wizard, a search box...).
+    </p>
+    <app-code-snippet [code]="snippets.scope" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>NullInjectorError: No provider for X</code> → X has no
+            <code>&#64;Service()</code> / <code>providedIn: 'root'</code>, and nobody put it in
+            <code>providers</code>.
+        </li>
+        <li>
+            <code>NG0203: inject() must be called from an injection context</code> → you called
+            <code>inject()</code> inside a method. Move it to a field.
+        </li>
+        <li>
+            Listing a root service in a component's <code>providers</code> creates a
+            <strong>second</strong> instance: the component no longer sees the shared data.
+        </li>
+    </ul>
+</section>

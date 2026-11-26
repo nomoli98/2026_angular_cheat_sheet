@@ -18,7 +18,7 @@ Component ──await──▶ Controller ──allowed?──▶ Service ──
 | **Controller** (`core/controllers/`) | "is the logged-in user allowed?" + Observable → Promise | `Promise<...>`    |
 | **Component**                        | the form / the page                                     | – (it `await`s)   |
 
-> 💡 Roles, the component check, `adminGuard`, the Admin toggle and the server-side check: see `pages/auth/authorization/AUTHORIZATION.md` (demo page `/auth/authorization`).
+> 💡 Roles, the component check, `adminGuard`, the Admin toggle and the server-side check: see `pages/07-security/authorization/AUTHORIZATION.md` (demo page `/security/authorization`).
 
 > ⚠️ This is a **front-end** check: it hides what the user can't do and avoids useless requests. It is **not** security, anyone can call json-server with curl. A real API must check the permissions again on the server.
 
@@ -332,15 +332,15 @@ Nobody caught the rejected Promise. Put the `await` in a `try { } catch { }`.
 
 ### `forbidden` for Alice on Get One / Update / Delete, even for her own id
 
-Normal: those are admin only now. A simple user reads their own account with `getMe()` (`/service/get-me`).
+Normal: those are admin only now. A simple user reads their own account with `getMe()` (`/data/crud/get-me`).
 
-### The buttons are disabled on the `/service` pages
+### The buttons are disabled on the `/data/crud` pages
 
 You're logged in as Alice: the **Admin** switch (navbar) is off. Turn it on (= Bob).
 
 ### `unauthorized` right after a page refresh
 
-`currentUser` lives in memory: a refresh empties it. In this repo the **auth toggle** (navbar) logs Bob in again on start when it's on (see `pages/auth/auth-service/AUTH_SERVICE.md`). Keeping a real login (token) is for the tokens cheat sheet.
+`currentUser` lives in memory: a refresh empties it. In this repo the **auth toggle** (navbar) logs Bob in again on start when it's on (see `pages/07-security/auth-service/AUTH_SERVICE.md`). Keeping a real login (token) is for the tokens cheat sheet.
 
 ### A new user registered from the app is not admin
 

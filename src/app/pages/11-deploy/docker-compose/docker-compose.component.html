@@ -1,0 +1,144 @@
+<h2>Docker Compose (the whole stack in one command)</h2>
+
+<p>
+    Typing one <code>docker run</code> per container gets old fast.
+    <strong>Compose</strong> describes every container in one <code>compose.yaml</code>, with its
+    build, ports, env variables, volumes and start order. Then <code>docker compose up</code> starts
+    the whole stack. Full guide: <code>DOCKER_COMPOSE.md</code> ·
+    <a href="https://docs.docker.com/compose/" target="_blank" rel="noopener">Compose docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. Anatomy of a compose.yaml</h3>
+    <ul>
+        <li>
+            Each entry under <code>services</code> becomes a container. Its
+            <strong>name is its host name</strong> on the network Compose creates.
+        </li>
+        <li>
+            <code>build</code> (your Dockerfile) <strong>or</strong> <code>image</code> (a
+            ready-made one like <code>postgres</code>).
+        </li>
+        <li>
+            Only publish <code>ports</code> for what you must open from your PC. Containers talk to
+            each other without them.
+        </li>
+        <li>
+            <code>$&#123;VAR&#125;</code> is read from a <code>.env</code> file next to
+            <code>compose.yaml</code>. <code>$&#123;VAR:-default&#125;</code> gives a fallback.
+        </li>
+        <li>
+            The file used to be called <code>docker-compose.yml</code> (like the Keycloak one in
+            this repo). Both names work, <code>compose.yaml</code> is the current one. No
+            <code>version:</code> line needed anymore.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.anatomy" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. The commands</h3>
+    <p>
+        Run them from the folder that has <code>compose.yaml</code>. It's
+        <code>docker compose</code> (a space): the old <code>docker-compose</code> (a dash) is
+        deprecated.
+    </p>
+    <app-code-snippet [code]="snippets.commands" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Small examples</h3>
+    <ul>
+        <li>
+            <strong>A · front + fake API</strong>: this repo's stack. nginx serves Angular and
+            <strong>forwards</strong> <code>/api/</code> to json-server and <code>/auth/</code> to
+            the auth server. The browser only knows <code>localhost:8080</code>.
+        </li>
+        <li>
+            <strong>B · Spring Boot + PostgreSQL</strong>: the backend alone, the one from the
+            previous page.
+        </li>
+        <li>
+            The trailing slash in <code>proxy_pass</code> matters:
+            <code>proxy_pass http://api:3000/;</code> <strong>removes</strong>
+            <code>/api</code> (json-server has no <code>/api</code> prefix),
+            <code>proxy_pass http://backend:8080;</code>
+            keeps the path as is.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.small" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. The full stack: Angular + Spring Boot + PostgreSQL behind nginx</h3>
+    <pre><code>                       ┌──────────── compose network ────────────┐
+ browser ──:80──▶ frontend (nginx)                                 │
+                 │  /            → Angular files (index.html…)     │
+                 │  /api/…  ───proxy──▶ backend:8080 ──jdbc──▶ db:5432 ──▶ pgdata
+                 └─────────────────────────────────────────────────┘
+ only port 80 is published. backend and db are unreachable from outside</code></pre>
+    <ul>
+        <li>
+            The browser sees <strong>one origin</strong> (<code>http://localhost</code>) for the
+            page and the API → <strong>no CORS</strong>, no backend URL in the Angular build (<code
+                >apiUrl: '/api'</code
+            >).
+        </li>
+        <li>
+            Only nginx is exposed. The backend and the database have <strong>no ports</strong>:
+            safer, and no conflicts with what runs on your PC.
+        </li>
+        <li>
+            Start order with healthchecks: <code>db</code> healthy → <code>backend</code> starts and
+            gets healthy → <code>frontend</code> starts.
+        </li>
+        <li>
+            The <code>X-Forwarded-*</code> headers tell Spring the real client IP and scheme (set
+            <code>server.forward-headers-strategy=framework</code> to use them).
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.full" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. While developing: backend in Docker, Angular with ng serve</h3>
+    <p>
+        Rebuilding the front image for every CSS change is slow. Keep <code>db</code> +
+        <code>backend</code> in Docker (publish <code>8080</code> for that) and run
+        <code>ng serve</code> on your PC with a <strong>dev proxy</strong>: same
+        <code>/api</code> URLs as in production, still no CORS.
+    </p>
+    <app-code-snippet [code]="snippets.devProxy" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>502 Bad Gateway</code> on <code>/api</code> → nginx can't reach the backend: not
+            started yet, crashed (<code>docker compose logs backend</code>) or wrong service name /
+            port in <code>proxy_pass</code>.
+        </li>
+        <li>
+            <code>host not found in upstream "backend"</code> and nginx exits → the service name in
+            <code>nginx.conf</code> doesn't match the one in <code>compose.yaml</code>.
+        </li>
+        <li>
+            404 from Spring on <code>/api/people</code> but <code>/people</code> works → trailing
+            slash problem in <code>proxy_pass</code> (or the controller has no <code>/api</code>
+            prefix).
+        </li>
+        <li>
+            YAML is indentation-sensitive and refuses tabs. <code>docker compose config</code>
+            points to the bad line.
+        </li>
+        <li>
+            Edited <code>.env</code>? Run <code>docker compose up -d</code> again: containers keep
+            the values they were created with.
+        </li>
+        <li>
+            <code>depends_on</code> without <code>condition: service_healthy</code> only waits for
+            the container to <strong>start</strong>, not for the app inside to be ready.
+        </li>
+    </ul>
+</section>

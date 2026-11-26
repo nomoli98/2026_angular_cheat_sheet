@@ -1,0 +1,14 @@
+<div class="card mb-3" [class]="'border-' + variant()">
+    <div class="card-header fw-semibold" [class]="'text-' + variant()">
+        <!-- slot 1: elements with the panel-title attribute. Fallback if none given -->
+        <ng-content select="[panel-title]">Untitled panel</ng-content>
+    </div>
+    <div class="card-body">
+        <!-- slot 2: everything else -->
+        <ng-content />
+    </div>
+    <div class="card-footer small text-body-secondary">
+        <!-- slot 3: <footer> elements -->
+        <ng-content select="footer">No footer given</ng-content>
+    </div>
+</div>

@@ -1,274 +1,127 @@
-<h2>Index</h2>
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <!-- ===== Header ===== -->
+        <h2>Index</h2>
+        <p class="lead fs-6 text-body-secondary mb-4">
+            Build an application step by step: each step gives you what the next one needs. Every
+            page ends with <strong>← previous · next →</strong> links. Already know the basics? Use
+            the search.
+        </p>
 
-<!-- Tabs = links with ?tab=... (the URL keeps the tab). Search = a signal. -->
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <nav class="nav nav-pills">
-        @for (t of TABS; track t) {
-            <a
-                class="nav-link text-capitalize"
-                [class.active]="current() === t && !query()"
-                routerLink="/"
-                [queryParams]="{ tab: t === 'all' ? null : t }"
-                >{{ t }}</a
-            >
-        }
-    </nav>
-    <input
-        type="search"
-        class="form-control ms-md-auto index-search"
-        placeholder="Search a page..."
-        aria-label="Search a page"
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-    />
-</div>
+        <!-- ===== Tabs + search =====
+             Tabs = links with ?tab=... (the URL keeps the tab). Search = a signal. -->
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4 pb-3 border-bottom">
+            <nav class="nav nav-pills gap-1" aria-label="Steps">
+                <a
+                    class="nav-link py-1 px-3"
+                    [class.active]="current() === 'all' && !query()"
+                    routerLink="/"
+                    [queryParams]="{ tab: null }"
+                    >All</a
+                >
+                @for (step of steps; track step.id; let i = $index) {
+                    @let active = current() === step.id && !query();
+                    <a
+                        class="nav-link py-1 px-3 d-flex align-items-center gap-2"
+                        [class.active]="active"
+                        routerLink="/"
+                        [queryParams]="{ tab: step.id }"
+                    >
+                        <span
+                            class="badge rounded-pill"
+                            [class.text-bg-light]="active"
+                            [class.text-bg-secondary]="!active"
+                            >{{ i + 1 }}</span
+                        >
+                        {{ step.title }}
+                    </a>
+                }
+            </nav>
 
-<div class="index-sections">
-    @if (show('template')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Template</h3>
+            <input
+                type="search"
+                class="form-control form-control-sm ms-md-auto w-auto"
+                placeholder="Search a page..."
+                aria-label="Search a page"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+            />
+        </div>
+
+        <!-- ===== Timeline: one section per step ===== -->
+        <div class="index-sections">
+            @for (step of steps; track step.id; let i = $index) {
+                @if (show(step)) {
+                    <section class="index-section d-flex gap-3">
+                        <!-- left: numbered circle + vertical line -->
+                        <div class="d-flex flex-column align-items-center">
+                            <span
+                                class="index-step-number rounded-circle text-bg-primary fw-semibold shadow-sm"
+                                >{{ i + 1 }}</span
+                            >
+                            <div class="vr flex-grow-1 my-2"></div>
+                        </div>
+
+                        <!-- right: the step -->
+                        <div class="flex-grow-1 pb-4 min-w-0">
+                            <h3 class="h5 mt-1 mb-1">{{ step.title }}</h3>
+                            <p class="text-body-secondary mb-3">{{ step.why }}</p>
+
+                            <div class="card shadow-sm mb-3">
+                                <div class="card-body pb-1">
+                                    @for (group of step.groups; track group.title) {
+                                        <div class="index-group mb-3">
+                                            <!-- h4: the search also matches the group title -->
+                                            <h4
+                                                class="small text-uppercase fw-semibold text-body-secondary border-start border-3 border-primary ps-2 mb-1"
+                                            >
+                                                {{ group.title }}
+                                                @if (group.optional) {
+                                                    <span
+                                                        class="badge text-bg-warning fw-normal ms-1"
+                                                        >optional add-on</span
+                                                    >
+                                                }
+                                            </h4>
+                                            <div class="list-group list-group-flush">
+                                                @for (link of group.links; track link.path) {
+                                                    <a
+                                                        appIndexLink
+                                                        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded"
+                                                        [routerLink]="link.path"
+                                                    >
+                                                        {{ link.label }}
+                                                        <span
+                                                            class="text-body-secondary"
+                                                            aria-hidden="true"
+                                                            >›</span
+                                                        >
+                                                    </a>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- why the next step matters -->
+                            <p class="small fst-italic text-body-secondary mb-0">
+                                <span aria-hidden="true">↓</span> {{ step.next }}
+                            </p>
+                            @if (current() === step.id && !query() && steps[i + 1]; as nextStep) {
+                                <a
+                                    class="btn btn-sm btn-outline-primary mt-2"
+                                    routerLink="/"
+                                    [queryParams]="{ tab: nextStep.id }"
+                                    >Go to step {{ i + 2 }}: {{ nextStep.title }} →</a
+                                >
+                            }
+                        </div>
+                    </section>
+                }
             }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Template · Binding</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/template/static-binding">Static Binding</a>
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/template/responsive-binding"
-                                >Responsive Binding</a
-                            >
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/template/event-binding">Event Binding</a>
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/template/two-way-binding"
-                                >Two Way Binding</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Template · Syntax</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/template/condition">Conditions</a></li>
-                        <li><a appIndexLink routerLink="/template/loop">Loops</a></li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
 
-    @if (show('components')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Components</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Routers</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/router/basics"
-                                >Basics (links, params, 404)</a
-                            >
-                        </li>
-                        <li><a appIndexLink routerLink="/router/sub-outlet">subOutlet</a></li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Input-Output</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/input-output/input">Input</a></li>
-                        <li><a appIndexLink routerLink="/input-output/output">Output</a></li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('forms')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Forms</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Forms</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/form/reactive-form">Reactive Forms</a></li>
-                        <li><a appIndexLink routerLink="/form/signal-form">Signal Forms</a></li>
-                        <li><a appIndexLink routerLink="/form/template-form">Template Forms</a></li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Forms · Validators</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/form/reactive-validators"
-                                >Reactive validators</a
-                            >
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/form/signal-validators"
-                                >Signal validators</a
-                            >
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/form/template-validators"
-                                >Template validators</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('application')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Application</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Service (CRUD)</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/service/get-all">Get All</a></li>
-                        <li><a appIndexLink routerLink="/service/get-one">Get One</a></li>
-                        <li><a appIndexLink routerLink="/service/get-me">Get Me</a></li>
-                        <li>
-                            <a appIndexLink routerLink="/service/update-fully"
-                                >Update Fully (PUT)</a
-                            >
-                        </li>
-                        <li><a appIndexLink routerLink="/service/update">Update (PATCH)</a></li>
-                        <li><a appIndexLink routerLink="/service/delete">Delete</a></li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Auth</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/auth/auth-service"
-                                >Auth service (guard + toggle)</a
-                            >
-                        </li>
-                        <li><a appIndexLink routerLink="/auth/register">Register</a></li>
-                        <li><a appIndexLink routerLink="/auth/login">Login / Logout</a></li>
-                        <li>
-                            <a appIndexLink routerLink="/auth/authorization"
-                                >Authorization (roles, admin guard)</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('security')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Security</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Auth · bcrypt</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/auth/bcrypt/explain">How it works</a></li>
-                        <li><a appIndexLink routerLink="/auth/bcrypt/register">Register</a></li>
-                        <li><a appIndexLink routerLink="/auth/bcrypt/login">Login / Logout</a></li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Auth · token</h4>
-                    <ul class="index-list">
-                        <li><a appIndexLink routerLink="/auth/token/explain">How it works</a></li>
-                        <li><a appIndexLink routerLink="/auth/token/register">Register</a></li>
-                        <li><a appIndexLink routerLink="/auth/token/login">Login / Logout</a></li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('theme')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Theme</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Theme</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/theme/bootstrap"
-                                >Bootstrap (install + use)</a
-                            >
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/theme/dark-mode"
-                                >Dark mode (theme toggle)</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('dev')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Dev</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Fake API</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/fake-api">How it works + set one up</a>
-                        </li>
-                    </ul>
-                </div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Prettier</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/dev/prettier"
-                                >Format on npm run dev (4 spaces, single quotes)</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    @if (show('tests')) {
-        <section class="index-section">
-            @if (current() === 'all' || query()) {
-                <h3 class="index-section-title">Tests</h3>
-            }
-            <div>
-                <div class="index-group mb-3">
-                    <h4 class="index-group-title">Tests</h4>
-                    <ul class="index-list">
-                        <li>
-                            <a appIndexLink routerLink="/tests/unit-test">Unit tests (Vitest)</a>
-                        </li>
-                        <li>
-                            <a appIndexLink routerLink="/tests/e2e-test">E2E tests (Playwright)</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    }
-
-    <p class="index-empty text-body-secondary">No page matches "{{ query() }}".</p>
+            <p class="index-empty text-body-secondary">No page matches "{{ query() }}".</p>
+        </div>
+    </div>
 </div>

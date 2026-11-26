@@ -1,0 +1,83 @@
+<h2>Angular CLI + project structure</h2>
+
+<p>
+    The <code>ng</code> command creates the project, generates files with the right boilerplate,
+    runs the dev server, the tests and the build. Full guide: <code>CLI.md</code> ·
+    <a href="https://angular.dev/tools/cli" target="_blank" rel="noopener">Angular CLI docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. Create and run a project</h3>
+    <ul>
+        <li><code>ng serve</code> rebuilds and reloads the browser every time you save a file.</li>
+        <li>
+            Changed <code>angular.json</code> or <code>tsconfig.json</code>? Stop it
+            (<kbd>Ctrl</kbd>+<kbd>C</kbd>) and start it again: those files aren't watched.
+        </li>
+        <li>
+            <code>ng add</code> installs a library <strong>and</strong> runs its setup.
+            <code>npm install</code> only installs.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.newProject" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Generate files</h3>
+    <p>
+        Don't create files by hand: <code>ng g</code> writes the boilerplate, uses the project's
+        naming and puts the file in the right folder. Use <code>--dry-run</code> first when you're
+        not sure where it will land.
+    </p>
+    <app-code-snippet [code]="snippets.generate" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Anatomy of a component</h3>
+    <ul>
+        <li><code>selector</code>: the tag you write in a parent's HTML.</li>
+        <li>
+            <code>imports</code>: <strong>every</strong> component, directive and pipe the template
+            uses. Forgot one? → <em>"'app-x' is not a known element"</em>.
+        </li>
+        <li>
+            <code>styleUrl</code>: CSS that only applies to this component. Global CSS goes in
+            <code>src/styles.css</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.component" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. Where does each file go?</h3>
+    <p>
+        Angular doesn't force a structure. This one (the one this repo uses) keeps it simple:
+        <strong>core</strong> = logic with no HTML, <strong>shared</strong> = reusable UI,
+        <strong>pages</strong> = one folder per page.
+    </p>
+    <app-code-snippet [code]="snippets.structure" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Build, test, update, deploy</h3>
+    <app-code-snippet [code]="snippets.build" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>ng: command not found</code> → the CLI isn't installed globally. Use
+            <code>npx ng ...</code> or <code>npm install -g &#64;angular/cli</code>.
+        </li>
+        <li>
+            Port 4200 already in use → another <code>ng serve</code> is running. Stop it or use
+            <code>--port 4300</code>.
+        </li>
+        <li>
+            The build fails with <em>"exceeded maximum budget"</em> → the bundle is bigger than the
+            limit in <code>angular.json</code> &gt; <code>budgets</code>. Lazy-load pages
+            (<code>loadComponent</code>) or raise the limit.
+        </li>
+    </ul>
+</section>

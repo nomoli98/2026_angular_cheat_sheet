@@ -1,0 +1,132 @@
+{
+    "realm": "cheatsheet",
+    "displayName": "Angular cheat sheet",
+    "enabled": true,
+    "sslRequired": "external",
+    "registrationAllowed": true,
+    "registrationEmailAsUsername": false,
+    "loginWithEmailAllowed": true,
+    "duplicateEmailsAllowed": false,
+    "rememberMe": true,
+    "resetPasswordAllowed": true,
+    "verifyEmail": false,
+    "editUsernameAllowed": false,
+    "accessTokenLifespan": 300,
+    "ssoSessionIdleTimeout": 1800,
+    "ssoSessionMaxLifespan": 36000,
+    "roles": {
+        "realm": [
+            {
+                "name": "user",
+                "description": "Every logged-in user (given to new accounts by default-roles-cheatsheet)"
+            },
+            {
+                "name": "admin",
+                "description": "Can open /security/keycloak/roles/admin-area and GET /keycloak/admin"
+            },
+            {
+                "name": "offline_access",
+                "description": "${role_offline-access}"
+            },
+            {
+                "name": "uma_authorization",
+                "description": "${role_uma_authorization}"
+            },
+            {
+                "name": "default-roles-cheatsheet",
+                "description": "${role_default-roles}",
+                "composite": true,
+                "composites": {
+                    "realm": ["offline_access", "uma_authorization", "user"],
+                    "client": {
+                        "account": ["view-profile", "manage-account"]
+                    }
+                }
+            }
+        ],
+        "client": {
+            "angular-cheatsheet": [
+                {
+                    "name": "editor",
+                    "description": "Client role example: only means something to this app"
+                }
+            ]
+        }
+    },
+    "defaultRole": {
+        "name": "default-roles-cheatsheet"
+    },
+    "clients": [
+        {
+            "clientId": "angular-cheatsheet",
+            "name": "Angular cheat sheet",
+            "description": "The Angular app (public client: no secret in the browser, PKCE instead)",
+            "enabled": true,
+            "protocol": "openid-connect",
+            "publicClient": true,
+            "standardFlowEnabled": true,
+            "implicitFlowEnabled": false,
+            "directAccessGrantsEnabled": false,
+            "serviceAccountsEnabled": false,
+            "rootUrl": "http://localhost:4200",
+            "baseUrl": "/security/keycloak/setup",
+            "redirectUris": ["http://localhost:4200/*"],
+            "webOrigins": ["http://localhost:4200"],
+            "attributes": {
+                "pkce.code.challenge.method": "S256",
+                "post.logout.redirect.uris": "http://localhost:4200/*"
+            },
+            "protocolMappers": [
+                {
+                    "name": "audience cheatsheet-api",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-audience-mapper",
+                    "consentRequired": false,
+                    "config": {
+                        "included.custom.audience": "cheatsheet-api",
+                        "id.token.claim": "false",
+                        "access.token.claim": "true",
+                        "introspection.token.claim": "true"
+                    }
+                }
+            ]
+        }
+    ],
+    "users": [
+        {
+            "username": "bob",
+            "enabled": true,
+            "email": "bob@email.bob",
+            "emailVerified": true,
+            "firstName": "Bob",
+            "lastName": "Martin",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "BobIsTheBest99#",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": ["default-roles-cheatsheet", "admin"],
+            "clientRoles": {
+                "angular-cheatsheet": ["editor"]
+            }
+        },
+        {
+            "username": "alice",
+            "enabled": true,
+            "email": "alice.dupont@mail.com",
+            "emailVerified": true,
+            "firstName": "Alice",
+            "lastName": "Dupont",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "AliceIsTheBest99#",
+                    "temporary": false
+                }
+            ],
+            "realmRoles": ["default-roles-cheatsheet"]
+        }
+    ]
+}

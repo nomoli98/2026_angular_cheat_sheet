@@ -1,0 +1,56 @@
+<h2>{{ heading() }}</h2>
+
+<p class="text-body-secondary">
+    Click another id: the URL changes, Angular <strong>reuses</strong> this component, and the user
+    still reloads.
+</p>
+
+<!-- Change the :id without leaving the page -->
+<nav class="d-flex flex-wrap gap-2 mb-3">
+    @for (n of ids; track n) {
+        <a
+            class="btn btn-sm btn-outline-primary"
+            [routerLink]="[basePath(), n]"
+            routerLinkActive="active"
+            >{{ n }}</a
+        >
+    }
+</nav>
+
+<p>
+    Id read from the URL: <code>{{ id() }}</code>
+</p>
+
+@if (!_isAdmin()) {
+    <div class="alert alert-warning">
+        Only an admin can read a user: turn the <strong>Admin</strong> switch on (navbar).
+    </div>
+}
+
+@let s = state();
+@if (s.status === 'loading') {
+    <p>Loading…</p>
+} @else if (s.status === 'error') {
+    <div class="alert alert-danger">{{ s.message }}</div>
+} @else if (_isAdmin()) {
+    <!-- hide data already loaded if the user stops being admin -->
+    <div class="card" style="max-width: 28rem">
+        <div class="card-body">
+            <h3 class="card-title h5">
+                {{ s.user.name }} <span class="badge text-bg-secondary">{{ s.user.role }}</span>
+            </h3>
+            <dl class="row mb-0">
+                <dt class="col-5">Id</dt>
+                <dd class="col-7">{{ s.user.id }}</dd>
+                <dt class="col-5">Email</dt>
+                <dd class="col-7">{{ s.user.email }}</dd>
+                <dt class="col-5">Birthdate</dt>
+                <dd class="col-7">{{ s.user.birthdate }}</dd>
+                <dt class="col-5">Height</dt>
+                <dd class="col-7">{{ s.user.height }} cm</dd>
+                <dt class="col-5">Subscription</dt>
+                <dd class="col-7">{{ s.user.subscription }}</dd>
+            </dl>
+        </div>
+    </div>
+}

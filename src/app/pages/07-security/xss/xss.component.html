@@ -1,0 +1,213 @@
+<h2>XSS, <code>[innerHTML]</code> and front-end security</h2>
+
+<p>
+    What can go wrong when you show text that <strong>someone else</strong> typed, and what Angular
+    already does for you. Full guide: <code>XSS.md</code> ·
+    <a href="https://angular.dev/best-practices/security" target="_blank" rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. What is XSS?</h3>
+    <p class="mb-0">
+        <strong>Cross-Site Scripting</strong>: an attacker saves text (a comment, a username) that
+        your app later shows as <strong>code</strong> in another user's browser. That script runs
+        with the victim's rights: it can read the token in <code>localStorage</code> and send it to
+        the attacker.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Live demo: the same text, three ways</h3>
+    <label class="form-label" for="xss-input">"User input" (edit it, nothing here can run)</label>
+    <textarea
+        id="xss-input"
+        class="form-control font-monospace mb-2"
+        rows="3"
+        [value]="html()"
+        (input)="html.set($any($event.target).value)"
+    ></textarea>
+    <button type="button" class="btn btn-sm btn-outline-secondary mb-3" (click)="reset()">
+        Reset the payload
+    </button>
+
+    <h4 class="h6">a. Interpolation <code ngNonBindable>{{ html() }}</code>: escaped</h4>
+    <div class="border rounded p-3 mb-2 text-break">{{ html() }}</div>
+    <ul>
+        <li>
+            Shown as <strong>text</strong>: <code>&lt;</code> becomes <code>&amp;lt;</code>, nothing
+            is parsed. This is the default, use it 99% of the time.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.interpolation" />
+
+    <h4 class="h6 mt-3">b. <code>[innerHTML]="html()"</code>: sanitized</h4>
+    <div class="border rounded p-3 mb-2 text-break" [innerHTML]="html()"></div>
+    <ul>
+        <li>
+            Parsed as HTML, but Angular <strong>sanitizes</strong> it first:
+            <code>&lt;b&gt;</code> is kept; <code>onerror</code>, <code>&lt;script&gt;</code>,
+            <code>style</code> attributes and <code>&lt;iframe&gt;</code> are removed.
+        </li>
+        <li>
+            Open the dev console: <em>WARNING: sanitizing HTML stripped some content</em>. That is
+            Angular telling you it removed something, not a bug in your app.
+        </li>
+        <li>Use it for HTML you must format (a rich-text comment, a CMS article).</li>
+    </ul>
+    <app-code-snippet [code]="snippets.innerHtml" />
+
+    <h4 class="h6 mt-3">c. <code>bypassSecurityTrustHtml()</code>: no protection at all</h4>
+    <div class="alert alert-danger">
+        <strong>⚠ Never call <code>bypassSecurityTrust*</code> on user input.</strong> It turns the
+        sanitizer off: the payload above would run. This demo only bypasses a
+        <strong>hard-coded constant</strong>, never the textarea.
+    </div>
+    <div class="form-check form-switch mb-2">
+        <input
+            id="xss-bypass"
+            class="form-check-input"
+            type="checkbox"
+            [checked]="showBypass()"
+            (change)="showBypass.set($any($event.target).checked)"
+        />
+        <label class="form-check-label" for="xss-bypass">Show the bypassed constant</label>
+    </div>
+    @if (showBypass()) {
+        <p class="small mb-1">
+            Constant: <code>{{ trustedSource }}</code>
+        </p>
+        <div class="border border-danger rounded p-3 mb-2" [innerHTML]="trusted"></div>
+        <p class="small text-body-secondary">
+            The inline <code>style</code> survived because we bypassed. In b. it would be stripped.
+        </p>
+    }
+    <app-code-snippet [code]="snippets.bypass" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Other contexts: URLs, styles, the DOM</h3>
+    <label class="form-label" for="xss-url">A URL a user saved in their profile</label>
+    <input
+        id="xss-url"
+        class="form-control font-monospace mb-2"
+        [value]="url()"
+        (input)="url.set($any($event.target).value)"
+    />
+    <p>
+        <a [href]="url()">My website</a>
+        <span class="small text-body-secondary">
+            ← right-click → Inspect: with <code>javascript:</code> the href becomes
+            <code>unsafe:javascript:alert(1)</code> and the click does nothing.
+        </span>
+    </p>
+    <ul>
+        <li>
+            <code>[href]</code> / <code>[src]</code>: <code>http(s):</code>,
+            <code>mailto:</code> and relative URLs pass. <code>javascript:</code> gets the
+            <code>unsafe:</code> prefix.
+        </li>
+        <li>
+            <code>[style.color]</code> / <code>[style]</code>: not sanitized any more, modern
+            browsers don't run JavaScript from CSS. Still, don't let users write raw CSS (they could
+            hide or fake parts of the page).
+        </li>
+        <li>
+            Never build HTML with <code>+</code> or template strings, and never write
+            <code>elementRef.nativeElement.innerHTML = ...</code>: that skips Angular's sanitizer
+            completely.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.urls" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. Where to store the token?</h3>
+    <div class="table-responsive">
+        <table class="table table-sm mb-2">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th><code>localStorage</code> (this project)</th>
+                    <th><code>httpOnly</code> cookie</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>JavaScript can read it</td>
+                    <td>yes: an XSS can steal it</td>
+                    <td>no: an XSS can't read it (but can still send requests from the page)</td>
+                </tr>
+                <tr>
+                    <td>Sent how</td>
+                    <td>by you (interceptor, <code>Authorization</code> header)</td>
+                    <td>by the browser, automatically</td>
+                </tr>
+                <tr>
+                    <td>Needs CSRF protection</td>
+                    <td>no</td>
+                    <td>yes</td>
+                </tr>
+                <tr>
+                    <td>Setup</td>
+                    <td>simple, works with any API</td>
+                    <td>the server sets the cookie; same site, or CORS with credentials</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="mb-0">
+        Both are used in real apps. Either way, <strong>no XSS</strong> is the real protection. See
+        <code>auth/token/TOKEN.md</code>.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Checklist for juniors</h3>
+    <ul>
+        <li>
+            <strong>No secrets in <code>environment.ts</code></strong
+            >: it ends up in the JS bundle, anyone can read it (DevTools → Sources). Keys with
+            rights belong on the server.
+        </li>
+        <li>
+            <strong>Always validate on the server.</strong> Angular validators are for the user's
+            comfort; anyone can call your API with <code>curl</code>.
+        </li>
+        <li>
+            <strong>CSRF</strong> (only with cookies): <code>HttpClient</code> reads the
+            <code>XSRF-TOKEN</code> cookie and sends it back as the <code>X-XSRF-TOKEN</code>
+            header; the server must check it.
+        </li>
+        <li><strong>Dependencies</strong>: run <code>npm audit</code>, keep Angular up to date.</li>
+        <li>
+            Never pass user input to <code>bypassSecurityTrust*</code>, <code>eval</code> or
+            <code>new Function</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.checklist" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            The console warning <em>sanitizing HTML stripped some content</em> is normal with user
+            HTML. Don't "fix" it with <code>bypassSecurityTrustHtml</code>.
+        </li>
+        <li>
+            An <code>&lt;iframe&gt;</code>, <code>&lt;style&gt;</code>, <code>style="..."</code> or
+            <code>(click)</code> inside <code>[innerHTML]</code> disappears or does nothing:
+            <code>[innerHTML]</code> is plain HTML, not an Angular template.
+        </li>
+        <li>
+            Your component CSS doesn't reach <code>[innerHTML]</code> content (view encapsulation):
+            style it with a global class.
+        </li>
+        <li>
+            <code ngNonBindable>{{ }}</code> is safe even with HTML inside: it shows the tags as
+            text. Seeing <code>&lt;b&gt;</code> on screen is the escaping working.
+        </li>
+    </ul>
+</section>

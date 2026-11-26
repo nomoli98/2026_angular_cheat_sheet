@@ -1,20 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IndexLinkDirective, IndexSearch } from './index-link.directive';
-
-// the tabs ('all' = every group)
-const TABS = [
-    'all',
-    'template',
-    'components',
-    'forms',
-    'application',
-    'security',
-    'theme',
-    'dev',
-    'tests',
-] as const;
-type Tab = (typeof TABS)[number];
+import { LEARNING_PATH, PathStep } from './learning-path';
 
 @Component({
     imports: [RouterLink, IndexLinkDirective],
@@ -24,19 +11,19 @@ type Tab = (typeof TABS)[number];
     styleUrl: './index.component.css',
 })
 export class IndexComponent {
-    protected readonly TABS = TABS;
+    protected readonly steps = LEARNING_PATH;
 
-    // ?tab= → input(): the back button keeps the tab
+    // ?tab= → input(): the back button keeps the tab ('all' when missing or unknown)
     readonly tab = input<string>();
-    protected readonly current = computed<Tab>(() =>
-        TABS.includes(this.tab() as Tab) ? (this.tab() as Tab) : 'all',
+    protected readonly current = computed<string>(() =>
+        this.steps.some((s) => s.id === this.tab()) ? this.tab()! : 'all',
     );
 
     // search text (read by each link)
     protected readonly query = inject(IndexSearch).query;
 
-    // while searching, every section shows
-    protected show(tab: Tab): boolean {
-        return this.query() !== '' || this.current() === 'all' || this.current() === tab;
+    // while searching, every step shows
+    protected show(step: PathStep): boolean {
+        return this.query() !== '' || this.current() === 'all' || this.current() === step.id;
     }
 }

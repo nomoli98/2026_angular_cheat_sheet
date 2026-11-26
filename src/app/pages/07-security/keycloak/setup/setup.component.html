@@ -1,0 +1,128 @@
+<h2>
+    Keycloak: setup &amp; config
+    <span class="badge text-bg-warning align-middle fs-6">optional add-on</span>
+</h2>
+
+<app-keycloak-status />
+
+<section class="card card-body mb-3">
+    <p>
+        On the <a routerLink="/security/token/explain">token pages</a>, <em>your</em> server checks
+        passwords and signs tokens. <strong>Keycloak</strong> is a ready-made server that does all
+        of it for you: login page, register page, forgotten password, roles, social login (Google,
+        GitHub...), single sign-on between apps. Your Angular app
+        <strong>never sees a password</strong>: it sends the user to Keycloak and gets a token back.
+    </p>
+    <pre
+        class="mb-3"
+    ><code>1. Angular   keycloak.login()          → browser goes to localhost:8080 (Keycloak's login page)
+2. Keycloak  checks the password        → back to localhost:4200/...#code=xyz
+3. Angular   keycloak-js swaps the code → access token + refresh token + id token   (PKCE)
+4. Angular   GET /keycloak/me           Authorization: Bearer &lt;access token&gt;  (interceptor)
+5. API       checks the signature with Keycloak's PUBLIC key → 200 / 401 / 403</code></pre>
+    <p class="text-body-secondary small mb-0">
+        This flow is <strong>OpenID Connect</strong> (OIDC, built on OAuth 2), "Authorization Code
+        flow with PKCE". Other identity providers (Auth0, Okta, Microsoft Entra, Cognito) work the
+        same way: what you learn here carries over.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>The words you need</h3>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th>Keycloak word</th>
+                    <th>What it is</th>
+                    <th>Here</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Realm</strong></td>
+                    <td>A separate space: its own users, roles, clients, login theme</td>
+                    <td>
+                        <code>{{ _config.realm }}</code>
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Client</strong></td>
+                    <td>
+                        An app allowed to ask for logins. Public (browser, no secret) or
+                        confidential
+                    </td>
+                    <td>
+                        <code>{{ _config.clientId }}</code> (public)
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>User</strong></td>
+                    <td>Someone who logs in. Created by an admin or by the register page</td>
+                    <td><code>bob</code> (admin), <code>alice</code> (user)</td>
+                </tr>
+                <tr>
+                    <td><strong>Realm role</strong></td>
+                    <td>A role for every app of the realm</td>
+                    <td><code>user</code>, <code>admin</code></td>
+                </tr>
+                <tr>
+                    <td><strong>Client role</strong></td>
+                    <td>A role that only means something to one client</td>
+                    <td><code>editor</code> (bob)</td>
+                </tr>
+                <tr>
+                    <td><strong>Client scope / mapper</strong></td>
+                    <td>What goes in the token (email, roles, audience...)</td>
+                    <td>audience <code>cheatsheet-api</code></td>
+                </tr>
+                <tr>
+                    <td><strong>Identity provider</strong></td>
+                    <td>Another login Keycloak trusts (Google, GitHub, a company AD)</td>
+                    <td>none (see <a routerLink="/security/keycloak/sso">SSO page</a>)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Step 1. Run Keycloak</h3>
+    <p>
+        Keycloak is a Java server. The easy way is Docker. <code>start-dev</code> = plain HTTP and
+        an in-memory-like database: perfect to learn, never for production.
+    </p>
+    <app-code-snippet [code]="snippets.run" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Step 2. Configure the realm</h3>
+    <p>
+        Click it in the admin console once, then <strong>export</strong> it to a JSON file and keep
+        that file in git: the whole team (and the CI) gets the same Keycloak. This repo already has
+        it: <code>keycloak/realm-export.json</code>.
+    </p>
+    <app-code-snippet [code]="snippets.realm" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Step 3. Plug it into Angular (the usual way)</h3>
+    <p>
+        <code>keycloak-js</code> is the official browser library,
+        <code>keycloak-angular</code> wraps it the Angular way: <code>provideKeycloak()</code>, a
+        guard factory, an interceptor, a <code>*kaHasRoles</code> directive. In a real app, this
+        goes in <code>app.config.ts</code> and Keycloak starts with the app.
+    </p>
+    <app-code-snippet [code]="snippets.angular" />
+</section>
+
+<section class="card card-body">
+    <h3>Step 4. What this cheat sheet does differently</h3>
+    <p>
+        Keycloak is optional here: the app must work without it. So nothing is in
+        <code>app.config.ts</code>. The providers sit on the <code>/security/keycloak</code> route,
+        and <code>KeycloakAuthService</code> starts Keycloak when one of these pages opens, after
+        checking (3 s max) that the server answers.
+    </p>
+    <app-code-snippet [code]="snippets.lazy" />
+</section>

@@ -119,6 +119,18 @@
       "subscription": "premium",
       "agreeToTerms": true,
       "role": "user"
+    },
+    {
+      "name": "Zoe Test",
+      "email": "zoe.1795718479126@test.com",
+      "password": "ZoeIsTheBest99#",
+      "birthdate": "1990-05-05",
+      "height": 170,
+      "gender": "other",
+      "subscription": "free",
+      "agreeToTerms": true,
+      "role": "user",
+      "id": 11
     }
   ],
   "securePeople": [

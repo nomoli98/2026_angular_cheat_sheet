@@ -1,0 +1,19 @@
+# Keycloak for the optional "Keycloak" pages (/security/keycloak/...), see KEYCLOAK.md
+# npm run keycloak       → start (admin console: http://localhost:8080, admin / admin)
+# npm run keycloak:down  → stop + remove the container (the realm is re-imported on next start)
+services:
+    keycloak:
+        image: quay.io/keycloak/keycloak:26.4
+        container_name: cheatsheet-keycloak
+        # start-dev: HTTP, no cache, no TLS. NEVER in production (use `start` + a real database)
+        # --import-realm: reads /opt/keycloak/data/import/*.json on start (skipped if the realm exists)
+        command: start-dev --import-realm
+        environment:
+            # first admin of the "master" realm (only used for the admin console)
+            KC_BOOTSTRAP_ADMIN_USERNAME: admin
+            KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+        ports:
+            - '8080:8080'
+        volumes:
+            # the realm: client angular-cheatsheet, roles user / admin / editor, users bob + alice
+            - ./realm-export.json:/opt/keycloak/data/import/cheatsheet-realm.json:ro

@@ -1,0 +1,144 @@
+<h2>Signals</h2>
+
+<p>
+    A signal is a value that <strong>tells Angular when it changes</strong>, so the screen updates
+    by itself. In Angular 22 components are <code>OnPush</code> by default: anything that changes on
+    screen should be a signal. Full guide: <code>SIGNALS.md</code> ·
+    <a href="https://angular.dev/guide/signals" target="_blank" rel="noopener">Angular docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. <code>signal()</code>: read, set, update</h3>
+    <p class="fs-4 mb-2">count = {{ count() }}</p>
+    <div class="d-flex gap-2 mb-3">
+        <button type="button" class="btn btn-primary" (click)="increment()">
+            update(c => c + 1)
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="reset()">set(0)</button>
+    </div>
+    <ul>
+        <li><code>count()</code> reads it (with the parentheses!).</li>
+        <li><code>count.set(0)</code> replaces it.</li>
+        <li><code>count.update(c => c + 1)</code> computes the new value from the old one.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.basics" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>computed()</code>: a value made from other signals</h3>
+    <p>
+        double = <strong>{{ double() }}</strong> · isBig =
+        <span class="badge" [class]="isBig() ? 'text-bg-danger' : 'text-bg-secondary'">{{
+            isBig()
+        }}</span>
+    </p>
+    <ul>
+        <li>Read-only: no <code>set()</code>. It changes when the signals it reads change.</li>
+        <li>Lazy and cached: only re-computed when needed.</li>
+        <li>
+            Use it for anything <em>derived</em>: totals, filtered lists, "is the form valid", "is
+            admin"...
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.computedCode" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. <code>effect()</code>: do something when a signal changes</h3>
+    <p class="mb-1">The last 5 runs (click the + button above):</p>
+    <ul class="small">
+        @for (line of log(); track $index) {
+            <li>
+                <code>{{ line }}</code>
+            </li>
+        }
+    </ul>
+    <div class="alert alert-warning">
+        Use <code>effect</code> for <strong>side effects</strong> only (localStorage, logging,
+        <code>document.title</code>, a chart library). To compute a value, use
+        <code>computed</code>. To react to a click, put the code in the click handler.
+    </div>
+    <app-code-snippet [code]="snippets.effectCode" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. <code>linkedSignal()</code>: writable, but reset by its source</h3>
+    <div class="row g-2 mb-2">
+        <div class="col-sm-4">
+            <label class="form-label" for="cat">Category</label>
+            <select
+                id="cat"
+                class="form-select"
+                [value]="category()"
+                (change)="category.set($any($event.target).value)"
+            >
+                <option value="fruits">Fruits</option>
+                <option value="vegetables">Vegetables</option>
+            </select>
+        </div>
+        <div class="col-sm-4">
+            <label class="form-label" for="product">Product</label>
+            <select
+                id="product"
+                class="form-select"
+                (change)="selected.set(products()[$any($event.target).selectedIndex])"
+            >
+                @for (p of products(); track p.id) {
+                    <option [selected]="p.id === selected().id">{{ p.name }}</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4">
+            <label class="form-label" for="qty">Quantity</label>
+            <input
+                id="qty"
+                type="number"
+                min="1"
+                class="form-control"
+                [value]="quantity()"
+                (input)="quantity.set(+$any($event.target).value)"
+            />
+        </div>
+    </div>
+    <p>
+        {{ quantity() }} × {{ selected().name }} = <strong>{{ total() | currency: 'EUR' }}</strong>
+    </p>
+    <p class="text-body-secondary">
+        Pick "Cherry", then switch the category: <code>selected</code> goes back to the first item
+        of the new list. A plain <code>signal</code> would keep a product that's not in the list any
+        more.
+    </p>
+    <app-code-snippet [code]="snippets.linked" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Signals ↔ RxJS</h3>
+    <p>
+        <code>toSignal(interval(1000))</code> → {{ now() | date: 'HH:mm:ss' }} (subscribes for you,
+        unsubscribes when the component is destroyed).
+    </p>
+    <app-code-snippet [code]="snippets.interop" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code ngNonBindable>{{ count }}</code> without <code>()</code> shows the function's
+            source, not the value.
+        </li>
+        <li>
+            <code>items().push(x)</code> doesn't notify anybody: same array reference. Use
+            <code>items.update(list => [...list, x])</code>.
+        </li>
+        <li>
+            Writing a signal inside a <code>computed</code> is an error. Writing a signal inside an
+            <code>effect</code> is allowed but often a sign you wanted <code>computed</code> or
+            <code>linkedSignal</code>.
+        </li>
+        <li>
+            Expose a read-only version from a service:
+            <code>readonly user = this._user.asReadonly();</code>
+        </li>
+    </ul>
+</section>

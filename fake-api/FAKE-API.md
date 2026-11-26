@@ -263,7 +263,7 @@ export interface RegisterRequest {
 
 > 💡 **Roles:** Bob is `"admin"`, everybody else is `"user"`. New accounts are always `"user"`: `UserService.create` adds `role: RoleEnum.USER` to the request (`RegisterRequest` has no role, a user can't choose to be admin).
 
-> 💡 **Two lists, same 10 people:** `people` stores the passwords as plain text (`AuthService`), `securePeople` stores **bcrypt hashes** (`BcryptAuthService` and the auth server, see `src/app/pages/auth/bcrypt/BCRYPT.md`). New accounts go to the list of the service that created them.
+> 💡 **Two lists, same 10 people:** `people` stores the passwords as plain text (`AuthService`), `securePeople` stores **bcrypt hashes** (`BcryptAuthService` and the auth server, see `src/app/pages/07-security/bcrypt/BCRYPT.md`). New accounts go to the list of the service that created them.
 
 > ⚠️ `"gender"` in `db.json` must be the **values** of `GenderEnum` (`'male'`, `'female'`, `'other'`), not the keys (`MALE`...). If you edit the JSON by hand, keep them lowercase.
 
@@ -452,18 +452,21 @@ Angular ──▶ auth-server.js (localhost:3001) ──▶ json-server (localho
             bcrypt.compare + jwt.sign/verify      /securePeople
 ```
 
-| Request                | Body / header                   | Answer                                                                                                   |
-| ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `POST /token/register` | `RegisterRequest`               | `201 { token, user }`, `409` if the email is taken                                                       |
-| `POST /token/login`    | `{ email, password }`           | `200 { token, user }`, `401 bad credentials`                                                             |
-| `GET /token/me`        | `Authorization: Bearer <token>` | `200` the user, `401 no token` / `invalid token` / `token expired`                                       |
-| `GET /token/users`     | `Authorization: Bearer <token>` | `200` all users (no passwords) for an **admin**, `403 forbidden` for a user, `401` without a valid token |
-| `GET /health`          | –                               | `200`: Playwright waits for it before the tests                                                          |
+| Request                | Body / header                            | Answer                                                                                                   |
+| ---------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `POST /token/register` | `RegisterRequest`                        | `201 { token, user }`, `409` if the email is taken                                                       |
+| `POST /token/login`    | `{ email, password }`                    | `200 { token, user }`, `401 bad credentials`                                                             |
+| `GET /token/me`        | `Authorization: Bearer <token>`          | `200` the user, `401 no token` / `invalid token` / `token expired`                                       |
+| `GET /token/users`     | `Authorization: Bearer <token>`          | `200` all users (no passwords) for an **admin**, `403 forbidden` for a user, `401` without a valid token |
+| `GET /keycloak/me`     | `Authorization: Bearer <keycloak token>` | `200` the user from the token, `401`, `503` if Keycloak is down (optional, KEYCLOAK.md)                  |
+| `GET /keycloak/admin`  | `Authorization: Bearer <keycloak token>` | `200` for the realm role **admin**, `403` otherwise                                                      |
+| `GET /health`          | –                                        | `200`: Playwright waits for it before the tests                                                          |
 
 - It never writes `db.json` itself: it asks json-server over HTTP. Two programs writing the same file would overwrite each other.
 - `npm run dev` starts it with the others. Alone: `npm run api:auth` (json-server must run too).
 - Its URL is `environment.authUrl` (`http://localhost:3001`) in both `src/environments/` files.
-- Everything about tokens: `src/app/pages/auth/token/TOKEN.md`.
+- Everything about tokens: `src/app/pages/07-security/token/TOKEN.md`.
+- The `/keycloak/*` routes check tokens signed by **Keycloak** (public keys via `jwks-rsa`). The same routes exist in a standalone server, `fake-api/keycloak-server.mjs` (port 3002, `jose`, `npm run api:keycloak`). Both are optional: `src/app/pages/07-security/keycloak/KEYCLOAK.md`.
 
 ---
 

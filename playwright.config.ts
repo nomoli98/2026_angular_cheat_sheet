@@ -28,6 +28,11 @@ export default defineConfig({
             reuseExistingServer: true,
         },
         {
+            command: 'npm run api:keycloak', // Keycloak API (keycloak.spec.ts), Keycloak itself: npm run keycloak
+            url: 'http://localhost:3002/health',
+            reuseExistingServer: true,
+        },
+        {
             command: 'npm start',
             url: 'http://localhost:4200',
             reuseExistingServer: true,

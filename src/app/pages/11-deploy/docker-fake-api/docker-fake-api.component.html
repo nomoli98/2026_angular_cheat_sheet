@@ -1,0 +1,101 @@
+<h2>Docker · Fake API (json-server + auth server)</h2>
+
+<p>
+    The fake API of this repo is two Node processes: <strong>json-server</strong> (port 3000, the
+    data) and <strong>auth-server.js</strong> (port 3001, bcrypt + JWT, it calls json-server). In
+    Docker: <strong>one image, two containers</strong>, each started with a different command. Full
+    guide: <code>DOCKER_FAKE_API.md</code> · fake API itself: <code>FAKE-API.md</code>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>How it works</h3>
+    <pre class="mb-0"><code>                    network "cheatsheet"
+ browser ──:3000──▶ ┌─────────────┐
+                    │ api         │ json-server --host 0.0.0.0
+ browser ──:3001──▶ ├─────────────┤
+                    │ auth        │ node auth-server.js
+                    │  DATA_URL = http://api:3000/securePeople
+                    └─────────────┘</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Give the fake API its own package.json</h3>
+    <p>
+        The root <code>package.json</code> pulls in Angular, Playwright, Vitest... An API image
+        doesn't need any of that. A small <code>fake-api/package.json</code> with only the 4 server
+        dependencies keeps the image small and fast to build.
+    </p>
+    <ul>
+        <li>
+            <code>--host 0.0.0.0</code>: json-server listens on <code>localhost</code> by default,
+            which inside a container means “only from inside this container”.
+        </li>
+        <li>json-server stays pinned to <code>0.17.4</code> (1.0 beta works differently).</li>
+    </ul>
+    <app-code-snippet [code]="snippets.pkg" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. The Dockerfile</h3>
+    <ul>
+        <li>
+            <code>db.json</code> is created from <code>db.seed.json</code> in the image: every new
+            container starts with clean data.
+        </li>
+        <li>
+            <code>USER node</code>: never run a server as root in a container if you don't have to.
+        </li>
+        <li>
+            <code>CMD</code> is only the <strong>default</strong>: anything after the image name in
+            <code>docker run</code> (or <code>command:</code> in Compose) replaces it. That's how
+            the same image starts the auth server.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.dockerfile" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Run it</h3>
+    <ul>
+        <li>
+            The auth server reads <code>DATA_URL</code> and <code>JWT_SECRET</code> from the
+            environment (already in <code>auth-server.js</code>). Inside Docker, json-server is
+            <code>http://api:3000</code>, not <code>localhost:3000</code>.
+        </li>
+        <li>
+            With <code>docker run</code> you create the network yourself. Compose creates one for
+            you and uses the <strong>service names</strong> as host names.
+        </li>
+        <li>
+            The Angular app keeps working unchanged: it still calls <code>localhost:3000</code> and
+            <code>localhost:3001</code>, the ports are published.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.run" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>curl: (52) Empty reply</code> / connection reset → json-server is listening on
+            <code>localhost</code>: add <code>--host 0.0.0.0</code>.
+        </li>
+        <li>
+            Auth returns 500, logs say <code>ECONNREFUSED 127.0.0.1:3000</code> →
+            <code>DATA_URL</code> still points to <code>localhost</code>. Use the service name.
+        </li>
+        <li>
+            Data gone after <code>docker compose down</code> → that's normal without the
+            <code>./db.json</code> volume. Reset = delete the container (or copy the seed again).
+        </li>
+        <li>
+            Ports 3000/3001 already used → stop <code>npm run dev</code> first, both can't listen on
+            the same port.
+        </li>
+        <li>
+            <code>depends_on</code> only waits for the container to <strong>start</strong>, not for
+            json-server to be ready. Fine here (auth only calls it on a request).
+        </li>
+    </ul>
+</section>

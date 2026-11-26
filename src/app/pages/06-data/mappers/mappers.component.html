@@ -1,0 +1,183 @@
+<h2>Mappers</h2>
+
+<p>
+    The API's data is shaped for the <strong>database</strong>. Your components want data shaped for
+    the <strong>screen</strong>. A mapper is a small function that turns one into the other, in
+    <strong>one place</strong>, so the rest of the app never depends on how the API names things.
+    Full guide: <code>MAPPERS.md</code>. Code: <code>core/mapper/</code>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>Live: one user, three shapes</h3>
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <button type="button" class="btn btn-outline-secondary" (click)="previous()">←</button>
+        <span
+            >id = <strong>{{ id() }}</strong></span
+        >
+        <button type="button" class="btn btn-outline-secondary" (click)="next()">→</button>
+    </div>
+
+    @if (entity.isLoading()) {
+        <p><span class="spinner-border spinner-border-sm"></span> Loading...</p>
+    } @else if (entity.error()) {
+        <div class="alert alert-danger">
+            Could not load user {{ id() }}. Is the API running (<code>npm run dev</code>)? Past the
+            last id you get a 404.
+        </div>
+    } @else {
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <h4 class="h6">1. <code>UserEntity</code>: what the API sends</h4>
+                <pre
+                    class="small border rounded p-2 mb-0"
+                ><code>{{ entity.value() | json }}</code></pre>
+                <p class="small text-danger mt-1 mb-0">⚠️ <code>password</code> is in there.</p>
+            </div>
+            <div class="col-lg-4">
+                <h4 class="h6">2. <code>UserMapper</code> → <code>UserResponse</code></h4>
+                <pre
+                    class="small border rounded p-2 mb-0"
+                ><code>{{ response() | json }}</code></pre>
+                <p class="small text-success mt-1 mb-0">
+                    ✅ No password, no <code>agreeToTerms</code>.
+                </p>
+            </div>
+            <div class="col-lg-4">
+                <h4 class="h6">3. <code>UserCardMapper</code> → <code>UserCard</code></h4>
+                @if (card(); as c) {
+                    <div class="card card-body">
+                        <div class="d-flex align-items-center gap-3">
+                            <span
+                                class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-bg-primary"
+                                style="width: 3rem; height: 3rem"
+                                >{{ c.initials }}</span
+                            >
+                            <div>
+                                <div class="fw-semibold">
+                                    {{ c.name }}
+                                    @if (c.isAdmin) {
+                                        <span class="badge text-bg-danger">admin</span>
+                                    }
+                                </div>
+                                <div class="small text-body-secondary">
+                                    {{ c.age }} years{{ c.isAdult ? '' : ' (minor)' }} ·
+                                    {{ c.height }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="small text-body-secondary mt-1 mb-0">
+                        The template has nothing to compute: initials, age and height are ready.
+                    </p>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Why: the data has different jobs</h3>
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Folder</th>
+                    <th>Is</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>UserEntity</code></td>
+                    <td><code>core/entities/</code></td>
+                    <td>exactly what the API sends back (database shape)</td>
+                </tr>
+                <tr>
+                    <td><code>RegisterRequest</code></td>
+                    <td><code>core/requests/</code></td>
+                    <td>what you <strong>send</strong> (form → API)</td>
+                </tr>
+                <tr>
+                    <td><code>UserResponse</code></td>
+                    <td><code>core/responses/</code></td>
+                    <td>what services <strong>return</strong> to components (safe, clean)</td>
+                </tr>
+                <tr>
+                    <td><code>UserCard</code></td>
+                    <td><code>core/mapper/</code></td>
+                    <td>a view model: what <strong>one</strong> template needs, pre-computed</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <app-code-snippet [code]="snippets.why" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Write a mapper</h3>
+    <ul>
+        <li>A plain function (no class, no <code>inject()</code>): input → output.</li>
+        <li>
+            List the fields <strong>one by one</strong>. <code>&#123; ...entity &#125;</code> would
+            copy the password too.
+        </li>
+        <li>Rename, convert and default here: the components never see the API's quirks.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.mapper" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Use it in the service</h3>
+    <p>
+        Map <strong>right after the HTTP call</strong>, inside the service: every component gets a
+        <code>UserResponse</code>, none of them ever sees a <code>UserEntity</code>.
+    </p>
+    <app-code-snippet [code]="snippets.service" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. View models: response → what the screen needs</h3>
+    <p>
+        Ages, initials, labels, "is admin"... computed once in a mapper instead of in every
+        template. Use it in a <code>computed()</code>.
+    </p>
+    <app-code-snippet [code]="snippets.view" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. The other way: form → request</h3>
+    <p>Clean what the user typed before sending it: trim, lowercase the email, convert numbers.</p>
+    <app-code-snippet [code]="snippets.request" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>6. Test it</h3>
+    <p>
+        A mapper is a pure function: the easiest thing to unit-test. No TestBed, no mocks. See
+        <code>core/mapper/user.mapper.spec.ts</code>.
+    </p>
+    <app-code-snippet [code]="snippets.test" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            Mapping in the component instead of the service → every component must remember to do
+            it. One of them will forget.
+        </li>
+        <li>
+            Hiding the password in the front-end mapper is <strong>not</strong> security: the API
+            still sent it (look in the Network tab). The real fix is on the server; the mapper stops
+            it from spreading through your app.
+        </li>
+        <li>
+            <code>map(UserMapper)</code> works for one object. For a list:
+            <code>map((list) => list.map(UserMapper))</code>.
+        </li>
+        <li>
+            Need <code>today</code> (age) or a setting? Pass it as a parameter: the mapper stays
+            pure and testable.
+        </li>
+    </ul>
+</section>

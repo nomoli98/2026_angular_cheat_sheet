@@ -1,0 +1,54 @@
+@switch (_kc.status()) {
+    @case ('up') {
+        <div
+            class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2"
+            data-testid="keycloak-status"
+        >
+            <span class="me-auto">
+                Keycloak is running (<code>{{ _url }}</code
+                >).
+                @if (_kc.authenticated()) {
+                    Logged in as <strong>{{ _kc.username() }}</strong> (realm roles:
+                    {{ _kc.realmRoles().join(', ') }})
+                } @else {
+                    Not logged in with Keycloak.
+                }
+            </span>
+            @if (_kc.authenticated()) {
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="_kc.logout()">
+                    Log out (Keycloak)
+                </button>
+            } @else {
+                <button type="button" class="btn btn-sm btn-primary" (click)="_kc.login()">
+                    Log in with Keycloak
+                </button>
+            }
+        </div>
+    }
+    @case ('down') {
+        <div class="alert alert-warning" data-testid="keycloak-status">
+            <p class="mb-2">
+                <strong>Keycloak is not running</strong>: {{ _kc.problem() }}. This page is an
+                <strong>optional add-on</strong>: you can read it, the buttons need the server.
+            </p>
+            <pre
+                class="mb-2"
+            ><code>npm run keycloak       # Docker: Keycloak on :8080 (1st start ~30 s)
+npm run api:keycloak   # the jose API on :3002 (auth-server.js is already in npm run dev)
+# or all at once: npm run dev:keycloak</code></pre>
+            <button type="button" class="btn btn-sm btn-outline-dark" (click)="_kc.retry()">
+                Check again
+            </button>
+        </div>
+    }
+    @case ('error') {
+        <div class="alert alert-danger" data-testid="keycloak-status">
+            {{ _kc.problem() }}. Refresh the page (keycloak-js can only <code>init()</code> once).
+        </div>
+    }
+    @default {
+        <div class="alert alert-secondary py-2" data-testid="keycloak-status">
+            Looking for Keycloak on <code>{{ _url }}</code>...
+        </div>
+    }
+}

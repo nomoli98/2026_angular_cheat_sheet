@@ -1,0 +1,202 @@
+<h2>
+    Keycloak: send the token to your API
+    <span class="badge text-bg-warning align-middle fs-6">optional add-on</span>
+</h2>
+
+<app-keycloak-status />
+
+<section class="card card-body mb-3">
+    <p>
+        Like the <a routerLink="/security/token/explain">token version</a>, the API gets
+        <code>Authorization: Bearer &lt;token&gt;</code>. The big difference: the token is signed by
+        Keycloak with a <strong>private key</strong> (RS256). Your API never has a secret: it
+        downloads Keycloak's
+        <strong>public keys</strong> (<code>/protocol/openid-connect/certs</code>, a "JWKS") and
+        checks the signature with them.
+    </p>
+    <pre
+        class="mb-0"
+    ><code>Angular ──Bearer──▶ auth-server.js      :3001/keycloak/*   jsonwebtoken + jwks-rsa
+        ──Bearer──▶ keycloak-server.mjs :3002/*            jose
+                          │
+                          └── public keys (cached) ◀── Keycloak :8080/realms/cheatsheet/protocol/openid-connect/certs</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Your access token</h3>
+    @if (_claims(); as claims) {
+        <p class="mb-2">
+            Expires in <strong>{{ _secondsLeft() }} s</strong> (5 min in the realm). It's refreshed
+            for you when it expires, or
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="refreshNow()">
+                refresh now
+            </button>
+        </p>
+        <pre class="mb-2"><code>{{ claims | json }}</code></pre>
+        <p class="small text-body-secondary mb-0">
+            What the API checks: the <strong>signature</strong>, <code>exp</code> (not expired),
+            <code>iss</code> (our realm), <code>aud</code> contains <code>cheatsheet-api</code>
+            (the token was made for us, added by the audience mapper), then
+            <code>realm_access.roles</code> for the admin route.
+        </p>
+    } @else {
+        <p class="text-body-secondary mb-0">Log in with Keycloak (box above) to get a token.</p>
+    }
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Call the protected routes</h3>
+    <p>
+        Logged in as bob: everything <code>200</code>. As alice: the admin routes answer
+        <code>403</code>. Logged out: <code>401 no token</code>.
+    </p>
+    <div class="table-responsive mb-2">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Any logged-in user</th>
+                    <th>Realm role admin</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        auth-server.js <span class="text-body-secondary small">(jsonwebtoken)</span>
+                    </td>
+                    <td>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            (click)="call('authMe')"
+                        >
+                            /keycloak/me
+                        </button>
+                    </td>
+                    <td>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            (click)="call('authAdmin')"
+                        >
+                            /keycloak/admin
+                        </button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        keycloak-server.mjs <span class="text-body-secondary small">(jose)</span>
+                    </td>
+                    <td>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            (click)="call('joseMe')"
+                        >
+                            /me
+                        </button>
+                    </td>
+                    <td>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            (click)="call('joseAdmin')"
+                        >
+                            /admin
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="callWithoutToken()">
+            Without a token
+        </button>
+        <button
+            type="button"
+            class="btn btn-sm btn-outline-danger"
+            (click)="callWithTamperedToken()"
+            [disabled]="!_kc.token()"
+        >
+            With a modified token (+admin)
+        </button>
+    </div>
+    @if (_calls().length) {
+        <ul class="list-unstyled mt-3 mb-0" data-testid="keycloak-calls">
+            @for (c of _calls(); track $index) {
+                <li [class.text-success]="c.ok" [class.text-danger]="!c.ok">
+                    <strong>{{ c.ok ? '✔' : '✘' }} {{ c.label }}</strong
+                    >: {{ c.text }}
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Angular: the interceptor</h3>
+    <p>
+        keycloak-angular's <code>includeBearerTokenInterceptor</code> adds the token
+        <strong>only</strong> to the URLs you list, and refreshes it first if it's about to expire.
+    </p>
+    <app-code-snippet [code]="snippets.interceptor" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. The servers: two ways to check the same token</h3>
+    <div class="table-responsive mb-3">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th><code>auth-server.js</code> routes</th>
+                    <th><code>keycloak-server.mjs</code></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Libraries</td>
+                    <td><code>jsonwebtoken</code> + <code>jwks-rsa</code></td>
+                    <td><code>jose</code> (no other dependency)</td>
+                </tr>
+                <tr>
+                    <td>Module type</td>
+                    <td>CommonJS (<code>require</code>)</td>
+                    <td>ES module (<code>import</code>, <code>.mjs</code>)</td>
+                </tr>
+                <tr>
+                    <td>When to pick it</td>
+                    <td>You already have an API: add Keycloak next to your own login</td>
+                    <td>A new API that only trusts Keycloak (microservice)</td>
+                </tr>
+                <tr>
+                    <td>Errors</td>
+                    <td>
+                        <code>err.name</code>: <code>TokenExpiredError</code>,
+                        <code>JsonWebTokenError</code>
+                    </td>
+                    <td>
+                        <code>err.code</code>: <code>ERR_JWT_EXPIRED</code>,
+                        <code>ERR_JWS_SIGNATURE_VERIFICATION_FAILED</code>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <app-code-snippet [code]="snippets.servers" />
+    <p class="small text-body-secondary mt-2 mb-0">
+        Spring Boot, .NET, NestJS... all have the same thing built in: give them the
+        <strong>issuer URL</strong>, they find the keys
+        (<code>.well-known/openid-configuration</code>) and check the token for you.
+    </p>
+</section>
+
+<section class="card card-body">
+    <h3>5. Refreshing the token</h3>
+    <p>
+        The access token is short (5 min). keycloak-js also has a <strong>refresh token</strong>
+        (30 min here): it gets a new access token without asking the password.
+    </p>
+    <app-code-snippet [code]="snippets.refresh" />
+</section>

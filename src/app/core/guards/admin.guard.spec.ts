@@ -22,7 +22,7 @@ const alice: UserResponse = { ...bob, id: 2, name: 'Alice Dupont', role: RoleEnu
 
 describe('adminGuard', () => {
     const currentUser = signal<UserResponse | null>(null);
-    const url = '/auth/authorization/admin-area';
+    const url = '/security/authorization/admin-area';
 
     // inject() → needs an injection context
     const runGuard = () =>
@@ -50,7 +50,7 @@ describe('adminGuard', () => {
 
         expect(result).toBeInstanceOf(UrlTree);
         expect(result.toString()).toBe(
-            '/auth/authorization?forbidden=%2Fauth%2Fauthorization%2Fadmin-area',
+            '/security/authorization?forbidden=%2Fsecurity%2Fauthorization%2Fadmin-area',
         );
     });
 
@@ -58,7 +58,7 @@ describe('adminGuard', () => {
         const result = runGuard() as UrlTree;
 
         expect(result.toString()).toBe(
-            '/auth/auth-service?returnUrl=%2Fauth%2Fauthorization%2Fadmin-area',
+            '/security/auth-service?returnUrl=%2Fsecurity%2Fauthorization%2Fadmin-area',
         );
     });
 });

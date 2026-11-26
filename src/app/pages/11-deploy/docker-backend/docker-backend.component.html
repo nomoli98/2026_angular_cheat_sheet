@@ -1,0 +1,153 @@
+<h2>Docker · Spring Boot (Maven) + PostgreSQL</h2>
+
+<p>
+    A real backend: a <strong>Spring Boot</strong> API built with <strong>Maven</strong>, and its
+    <strong>PostgreSQL</strong> database, each in its own container. The API image is built from
+    your code, the database uses the official <code>postgres</code> image, and Compose wires them
+    together. Full guide: <code>DOCKER_BACKEND.md</code> ·
+    <a href="https://spring.io/guides/topicals/spring-boot-docker" target="_blank" rel="noopener"
+        >Spring Boot + Docker</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>How it works</h3>
+    <pre class="mb-0"><code>docker build (backend)
+  stage 1  maven:3.9-eclipse-temurin-21   mvn package → target/app.jar
+  stage 2  eclipse-temurin:21-jre-alpine  copy app.jar               ← the image
+
+docker compose up
+  ┌──────────────┐  jdbc:postgresql://db:5432   ┌──────────────┐
+  │ backend:8080 │ ───────────────────────────▶ │ db:5432      │──▶ volume pgdata
+  └──────────────┘                              └──────────────┘
+   waits for db to be "healthy" before starting</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Prepare the project (pom.xml + application.properties)</h3>
+    <ul>
+        <li>
+            <strong>Actuator</strong> gives <code>/actuator/health</code>: Docker uses it to know
+            the API is really up, not just “the JVM process exists”.
+        </li>
+        <li>
+            Keep <code>localhost</code> defaults in <code>application.properties</code> for running
+            without Docker. In Docker, <strong>env variables override them</strong>: Spring maps
+            <code>SPRING_DATASOURCE_URL</code> → <code>spring.datasource.url</code> (uppercase,
+            <code>.</code> → <code>_</code>). No Docker-specific profile needed.
+        </li>
+        <li>
+            <code>ddl-auto=update</code> is handy to learn, but use Flyway or Liquibase for a real
+            project.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.pom" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. The Dockerfile (multi-stage)</h3>
+    <ul>
+        <li>
+            Copy <code>pom.xml</code> and run <code>dependency:go-offline</code>
+            <strong>before</strong> copying <code>src</code>: editing a <code>.java</code> file
+            won't re-download half of Maven Central.
+        </li>
+        <li>
+            The final image only has a <strong>JRE</strong> (~200 MB instead of ~800 MB with Maven +
+            JDK), and no source code.
+        </li>
+        <li>
+            The Java version must be the same in <code>&lt;java.version&gt;</code>, the
+            <code>maven</code> image and the <code>temurin</code> image (17, 21 or 25).
+        </li>
+        <li>
+            <code>-XX:MaxRAMPercentage=75</code>: the JVM sizes its heap from the container's memory
+            limit instead of the whole machine's.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.dockerfile" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Add PostgreSQL with Compose</h3>
+    <ul>
+        <li>
+            The <code>POSTGRES_*</code> variables create the database and the user on the
+            <strong>first</strong> start (when the volume is empty). Changing them later does
+            nothing: delete the volume to start over.
+        </li>
+        <li>
+            <code>pgdata</code> is a <strong>named volume</strong>: the data survives
+            <code>docker compose down</code> and image upgrades.
+        </li>
+        <li>
+            The JDBC URL uses <code>db</code>, the <strong>service name</strong>. From your PC
+            (DBeaver, IntelliJ) it's still <code>localhost:5432</code> thanks to the published port.
+        </li>
+        <li>
+            <code>depends_on … condition: service_healthy</code> + the
+            <code>pg_isready</code> healthcheck: Spring starts only once Postgres accepts
+            connections. Without it, the API crashes with <em>Connection refused</em> on the first
+            start.
+        </li>
+        <li>
+            Passwords come from a <code>.env</code> file next to <code>compose.yaml</code> (never
+            committed). <code>$&#123;DB_USER:-app&#125;</code> = the value from <code>.env</code>,
+            or <code>app</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.compose" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. CORS (only if Angular is on another origin)</h3>
+    <p>
+        Angular on <code>ng serve</code> (<code>:4200</code>) calling the API on
+        <code>:8080</code> = two origins → the browser blocks it unless the API allows it. Behind
+        the nginx proxy of the <strong>Compose</strong> page, everything is on the same origin and
+        you don't need this.
+    </p>
+    <app-code-snippet [code]="snippets.cors" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Run it</h3>
+    <app-code-snippet [code]="snippets.run" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>Connection to localhost:5432 refused</code> → the URL still says
+            <code>localhost</code>: inside the backend container that's the backend itself. Use
+            <code>db</code>.
+        </li>
+        <li>
+            <code>password authentication failed</code> after changing the password → the user was
+            created on the first start. <code>docker compose down -v</code> (⚠️ deletes the data) or
+            change it with <code>ALTER USER</code>.
+        </li>
+        <li>
+            <code>no main manifest attribute, in app.jar</code> → the
+            <code>spring-boot-maven-plugin</code> is missing from <code>pom.xml</code>, so the jar
+            isn't executable.
+        </li>
+        <li>
+            <code>COPY failed: no source files were specified</code> for <code>target/*.jar</code> →
+            the Maven build failed earlier; scroll up in the build output.
+        </li>
+        <li>
+            <code>UnsupportedClassVersionError</code> → the jar was compiled for a newer Java than
+            the runtime image. Align the versions.
+        </li>
+        <li>
+            <code>postgres:18</code> and newer store data in <code>/var/lib/postgresql</code>: mount
+            the volume there instead of <code>/var/lib/postgresql/data</code>.
+        </li>
+        <li>
+            Don't publish <code>5432</code> on a server: only the backend needs to reach the
+            database, and it does through the Compose network.
+        </li>
+    </ul>
+</section>

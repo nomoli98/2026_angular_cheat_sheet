@@ -1,0 +1,58 @@
+<h2>Environments</h2>
+
+<p>
+    Your API isn't at the same URL on your computer and in production. Environment files hold those
+    values, and the build picks the right file. Full guide: <code>ENVIRONMENTS.md</code> ·
+    <a href="https://angular.dev/tools/cli/environments" target="_blank" rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>Live: what this build is using</h3>
+    <p>
+        <code>isDevMode()</code>: <strong>{{ devMode }}</strong> ·
+        {{ devMode ? 'ng serve → environment.development.ts' : 'ng build → environment.ts' }}
+    </p>
+    <pre class="mb-0"><code>{{ environment | json }}</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Two files, same properties</h3>
+    <ul>
+        <li><code>environment.ts</code>: production (<code>ng build</code>).</li>
+        <li><code>environment.development.ts</code>: <code>ng serve</code>.</li>
+        <li>
+            Both must have the <strong>same properties</strong>, else the build that uses the other
+            file fails with <em>"Property 'x' does not exist"</em>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.files" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. How the swap works, and how to use it</h3>
+    <ul>
+        <li>
+            <code>fileReplacements</code> in <code>angular.json</code> swaps the file
+            <strong>at build time</strong>. Your code always imports <code>environment.ts</code>.
+        </li>
+        <li>Build the URL once in the service (<code>_url</code>), not in every method.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.config" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <strong>Never put secrets</strong> (API keys, passwords) in an environment file: it is
+            compiled into the JavaScript the browser downloads. Anybody can read it.
+        </li>
+        <li>
+            Importing <code>environment.development</code> directly → production uses the dev URL.
+            Always import <code>&#64;env/environment</code>.
+        </li>
+        <li>Changed <code>angular.json</code>? Restart <code>ng serve</code>.</li>
+    </ul>
+</section>

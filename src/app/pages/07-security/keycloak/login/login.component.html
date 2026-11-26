@@ -1,0 +1,95 @@
+<h2>
+    Keycloak: login, register, logout
+    <span class="badge text-bg-warning align-middle fs-6">optional add-on</span>
+</h2>
+
+<app-keycloak-status />
+
+<section class="card card-body mb-3">
+    <p>
+        Compare with <a routerLink="/security/token/login">Login (token)</a>: there,
+        <strong>Angular</strong> has the form and posts the password. With Keycloak there is
+        <strong>no login form in Angular</strong>. A click redirects the whole page to Keycloak,
+        which shows its own login / register page, then sends the browser back here with a one-time
+        <code>code</code>. <code>keycloak-js</code> swaps it for tokens.
+    </p>
+    <p class="text-body-secondary small mb-0">
+        Test accounts (from <code>keycloak/realm-export.json</code>): <code>bob</code> /
+        <code>BobIsTheBest99#</code> (admin) · <code>alice</code> /
+        <code>AliceIsTheBest99#</code> (user). Or create yours with <strong>Register</strong>: new
+        users get the <code>user</code> role.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Try it</h3>
+    @if (_kc.status() !== 'up') {
+        <p class="text-body-secondary mb-0">Start Keycloak first (see the box above).</p>
+    } @else if (_who(); as who) {
+        <p>
+            You are <strong>{{ who.preferred_username }}</strong>. Refresh the page: still logged in
+            (<code>check-sso</code> finds the Keycloak session, nothing stored in
+            <code>localStorage</code>).
+        </p>
+        <p class="small mb-1">Your ID token, decoded (who you are):</p>
+        <pre><code>{{ who | json }}</code></pre>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-danger" (click)="_kc.logout()">
+                Log out
+            </button>
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="_kc.accountManagement()"
+            >
+                My account (Keycloak page)
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="onLogin(true)">
+                Ask my password again (prompt=login)
+            </button>
+        </div>
+    } @else {
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary" (click)="onLogin()">Log in</button>
+            <button type="button" class="btn btn-outline-primary" (click)="_kc.register()">
+                Register
+            </button>
+        </div>
+        <p class="text-body-secondary small mt-2 mb-0">
+            Watch the address bar: <code>localhost:8080/realms/cheatsheet/...</code>, then back to
+            <code>localhost:4200</code>.
+        </p>
+    }
+</section>
+
+<section class="card card-body mb-3">
+    <h3>The code</h3>
+    <p>Three methods of <code>keycloak-js</code>. They don't return: the page leaves the app.</p>
+    <app-code-snippet [code]="snippets.login" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>What happens when you come back</h3>
+    <ol class="mb-0">
+        <li>The app starts again from zero (a full page load, not a router navigation).</li>
+        <li>
+            <code>keycloak.init()</code> sees <code>#code=...&amp;state=...</code> in the URL, swaps
+            it for tokens (with the PKCE <code>code_verifier</code> it kept in
+            <code>sessionStorage</code>), then removes it from the address bar.
+        </li>
+        <li>
+            Later visits: <code>onLoad: 'check-sso'</code> asks Keycloak in a hidden iframe
+            (<code>silent-check-sso.html</code>) "is there a session?". Yes → logged in, no
+            redirect. No → stays logged out.
+        </li>
+        <li>
+            Logout = <code>keycloak.logout()</code>: Keycloak ends the <strong>session</strong>, not
+            only the tokens in this tab.
+        </li>
+    </ol>
+</section>
+
+<section class="card card-body">
+    <h3>Don't build your own login form</h3>
+    <app-code-snippet [code]="snippets.dont" />
+</section>

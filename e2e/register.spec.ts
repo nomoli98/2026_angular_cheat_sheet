@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
     // start logged out
     await page.addInitScript(() => localStorage.setItem('auth-toggle', 'off'));
-    await page.goto('/auth/register');
+    await page.goto('/security/register');
 });
 
 test('a new user can register and is logged in', async ({ page }) => {

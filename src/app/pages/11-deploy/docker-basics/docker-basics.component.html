@@ -1,0 +1,152 @@
+<h2>Docker basics</h2>
+
+<p>
+    Docker packs your app <strong>with everything it needs to run</strong> (Node, Java, nginx, the
+    config) into one box that starts the same way on your laptop, a teammate's laptop and the
+    server. No more “it works on my machine”. Full guide: <code>DOCKER_BASICS.md</code> ·
+    <a href="https://docs.docker.com/get-started/" target="_blank" rel="noopener">Docker docs</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>The words you need</h3>
+    <ul class="mb-0">
+        <li>
+            <strong>Image</strong>: a read-only template (OS files + runtime + your app). You
+            <em>build</em> it once. Think of it as a <strong>class</strong>.
+        </li>
+        <li>
+            <strong>Container</strong>: a running copy of an image, isolated from the rest. You can
+            start many from the same image. Think of it as an <strong>instance</strong>
+            (<code>new</code>).
+        </li>
+        <li>
+            <strong>Dockerfile</strong>: the recipe that builds an image, one instruction per line.
+        </li>
+        <li>
+            <strong>Layer</strong>: every instruction adds a layer, and Docker
+            <strong>caches</strong>
+            them. Change a line → that layer and the ones after it are rebuilt, the ones before are
+            reused. That's why the order of the lines matters.
+        </li>
+        <li>
+            <strong>Registry</strong>: where images are stored and shared (Docker Hub, GitHub
+            Container Registry...). <code>FROM node:22-alpine</code> downloads <code>node</code>,
+            version tag <code>22-alpine</code>, from Docker Hub.
+        </li>
+        <li>
+            <strong>Port mapping</strong>: a container has its own network.
+            <code>-p 8080:80</code> = “localhost:8080 on my PC goes to port 80 in the container”.
+        </li>
+        <li>
+            <strong>Volume</strong>: a container's files are
+            <strong>lost when it is deleted</strong>. Data that must survive (a database) goes in a
+            volume.
+        </li>
+        <li>
+            <strong>Compose</strong>: one YAML file that starts several containers together (front +
+            API + database) on the same network.
+        </li>
+    </ul>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Docker vs a virtual machine</h3>
+    <p class="mb-0">
+        A VM runs a <strong>whole OS</strong> (GBs, minutes to boot). A container
+        <strong>shares the kernel</strong> of the host and only packs the app and its libraries
+        (MBs, starts in a second). On Windows, Docker Desktop runs the containers inside a light
+        Linux VM (WSL 2), so you write Linux Dockerfiles.
+    </p>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. Install on Windows</h3>
+    <p>
+        Install WSL 2 first, then Docker Desktop. Docker Desktop must be
+        <strong>running</strong> (whale icon in the taskbar) for any <code>docker</code> command to
+        work.
+    </p>
+    <app-code-snippet [code]="snippets.install" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Anatomy of a Dockerfile</h3>
+    <ul>
+        <li>
+            <code>FROM</code> picks the base image. Prefer small, official ones:
+            <code>-alpine</code> or <code>-slim</code> variants.
+        </li>
+        <li>
+            Copy <code>package*.json</code> and install <strong>before</strong> copying the code:
+            editing a component won't re-download every npm package.
+        </li>
+        <li>
+            <code>RUN</code> runs at <strong>build</strong> time, <code>CMD</code> at
+            <strong>start</strong> time.
+        </li>
+        <li>
+            <code>.dockerignore</code> keeps <code>node_modules</code>, <code>dist</code> and
+            secrets out of the build. Without it the build is slow and the image is huge.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.dockerfile" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. Multi-stage builds (the pattern used on every next page)</h3>
+    <p>
+        Building needs heavy tools (Node + the Angular CLI, Maven + the JDK). Running needs almost
+        nothing (nginx, a JRE). A multi-stage Dockerfile has <strong>several FROM</strong>: stage 1
+        builds, stage 2 starts clean and copies <strong>only the result</strong> with
+        <code>COPY --from=build</code>. The final image stays small and has no source code or build
+        tools in it.
+    </p>
+    <pre class="mb-0"><code>FROM node:22-alpine AS build    ← 1 GB of tools, thrown away
+  … npm ci, ng build …
+FROM nginx:alpine               ← ~50 MB, what you ship
+  COPY --from=build /app/dist/… /usr/share/nginx/html</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. The commands you'll use every day</h3>
+    <app-code-snippet [code]="snippets.commands" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Free disk space</h3>
+    <p>Images pile up fast (every rebuild leaves the old one behind).</p>
+    <app-code-snippet [code]="snippets.cleanup" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <code>error during connect … pipe/dockerDesktopLinuxEngine</code>: Docker Desktop isn't
+            started.
+        </li>
+        <li>
+            Inside a container, <code>localhost</code> is <strong>the container itself</strong>, not
+            your PC and not the other containers. Containers on the same Compose network reach each
+            other by <strong>service name</strong> (<code>http://api:3000</code>).
+        </li>
+        <li>
+            A server must listen on <code>0.0.0.0</code>, not <code>localhost</code>, or nothing
+            outside the container can reach it.
+        </li>
+        <li>
+            <code>port is already allocated</code>: something (often <code>ng serve</code> or an old
+            container) already uses that host port. Stop it or pick another one (<code
+                >-p 8081:80</code
+            >).
+        </li>
+        <li>
+            Never put secrets in the Dockerfile (<code>ENV PASSWORD=…</code>): anyone with the image
+            can read them. Pass them at run time (<code>-e</code>, <code>--env-file</code>).
+        </li>
+        <li>
+            Changed the code? Rebuild the image (<code>docker build</code> or
+            <code>docker compose up --build</code>): a container never picks up changes by itself.
+        </li>
+    </ul>
+</section>

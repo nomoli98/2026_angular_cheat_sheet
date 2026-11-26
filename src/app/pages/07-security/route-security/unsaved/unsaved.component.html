@@ -1,0 +1,53 @@
+<h2>📝 Unsaved changes (<code>canDeactivate</code>)</h2>
+
+<section class="card card-body mb-3">
+    <p>
+        Type something, then click <em>Back</em> (or any navbar link) without saving:
+        <code>unsavedChangesGuard</code> asks first. Save, then leave: no question.
+    </p>
+
+    <div class="mb-2">
+        <label class="form-label" for="draft-title">Title</label>
+        <input
+            id="draft-title"
+            class="form-control"
+            [value]="draft().title"
+            (input)="edit('title', $any($event.target).value)"
+        />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="draft-text">Text</label>
+        <textarea
+            id="draft-text"
+            class="form-control"
+            rows="3"
+            [value]="draft().text"
+            (input)="edit('text', $any($event.target).value)"
+        ></textarea>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="!dirty()">
+            Save
+        </button>
+        <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="reset()"
+            [disabled]="!dirty()"
+        >
+            Undo changes
+        </button>
+        @if (dirty()) {
+            <span class="badge text-bg-warning">unsaved changes</span>
+        } @else {
+            <span class="badge text-bg-success">saved</span>
+        }
+    </div>
+    <p class="small text-body-secondary mt-3 mb-0">
+        Closing the tab or refreshing (F5) is <strong>not</strong> a router navigation: the guard
+        does not run. For that you need a <code>beforeunload</code> listener.
+    </p>
+</section>
+
+<a routerLink="/security/route-security">← Back to route security</a>

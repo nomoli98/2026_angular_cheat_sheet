@@ -1,0 +1,45 @@
+<h2>📦 Resolved user (<code>resolve</code>)</h2>
+
+<section class="card card-body mb-3">
+    <p>
+        <code>userResolver</code> called <code>UserService.getOne({{ id() }})</code>
+        <strong>before</strong> this page opened. No spinner here: the router waited for the data.
+        Needs <code>npm run dev</code>.
+    </p>
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <a
+            class="btn btn-outline-secondary"
+            [routerLink]="['/security/route-security/resolved', previous()]"
+        >
+            ← id {{ previous() }}
+        </a>
+        <span
+            >id = <strong>{{ id() }}</strong></span
+        >
+        <a
+            class="btn btn-outline-secondary"
+            [routerLink]="['/security/route-security/resolved', next()]"
+            >id {{ next() }} →</a
+        >
+    </div>
+
+    <div class="border rounded p-3">
+        @if (user(); as u) {
+            <strong>{{ u.name }}</strong> · {{ u.email }} ·
+            <span class="badge text-bg-secondary">{{ u.role }}</span>
+        } @else {
+            <span class="text-danger">
+                ❌ No user {{ id() }}: not found, or the API is not running. The resolver caught the
+                error and returned <code>null</code>, so the page still opens.
+            </span>
+        }
+    </div>
+    <p class="small text-body-secondary mt-3 mb-0">
+        Click → : the URL changes, the resolver runs again (default
+        <code>runGuardsAndResolvers: 'paramsChange'</code>), the component is reused and its inputs
+        update.
+    </p>
+</section>
+
+<a routerLink="/security/route-security">← Back to route security</a>

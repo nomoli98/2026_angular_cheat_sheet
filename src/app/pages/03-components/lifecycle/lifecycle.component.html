@@ -1,0 +1,134 @@
+<h2>Lifecycle + <code>viewChild</code></h2>
+
+<p>
+    A component is <strong>created</strong>, gets its <strong>inputs</strong>, is
+    <strong>rendered</strong>, and one day is <strong>destroyed</strong>. Angular lets you run code
+    at each step. With signals you need these hooks much less than before, but you'll meet them
+    everywhere. Full guide: <code>LIFECYCLE.md</code> ·
+    <a href="https://angular.dev/guide/components/lifecycle" target="_blank" rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>Live: play with the child, watch the log</h3>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-primary" (click)="show.update((s) => !s)">
+                    {{ show() ? 'Destroy' : 'Create' }} the child
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    (click)="resetTicker()"
+                    [disabled]="!show()"
+                >
+                    Reset (viewChild)
+                </button>
+            </div>
+
+            <label class="form-label" for="label">Child's label (an input)</label>
+            <div class="input-group mb-3">
+                <input
+                    #nameInput
+                    id="label"
+                    class="form-control"
+                    [value]="label()"
+                    (change)="label.set($any($event.target).value)"
+                />
+                <button type="button" class="btn btn-outline-secondary" (click)="focusInput()">
+                    Focus (viewChild)
+                </button>
+            </div>
+
+            <div class="border rounded p-3">
+                @if (show()) {
+                    <app-ticker [label]="label()" />
+                } @else {
+                    <p class="mb-0 text-body-secondary">No child.</p>
+                }
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>Log (newest first)</strong>
+                <button type="button" class="btn btn-sm btn-link" (click)="log.clear()">
+                    clear
+                </button>
+            </div>
+            <div class="small font-monospace border rounded p-2" style="min-height: 12rem">
+                @for (line of log.lines(); track $index) {
+                    <div>{{ line }}</div>
+                } @empty {
+                    <div class="text-body-secondary">Nothing yet.</div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. The hooks, in order</h3>
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Hook</th>
+                    <th>Use it to</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>created</td>
+                    <td><code>constructor</code></td>
+                    <td><code>inject()</code>, <code>effect()</code>. Inputs are NOT set.</td>
+                </tr>
+                <tr>
+                    <td>an input changed</td>
+                    <td><code>ngOnChanges</code></td>
+                    <td>rarely needed with signal inputs: use <code>computed</code></td>
+                </tr>
+                <tr>
+                    <td>inputs are set (once)</td>
+                    <td><code>ngOnInit</code></td>
+                    <td>first load that needs an input</td>
+                </tr>
+                <tr>
+                    <td>HTML on screen</td>
+                    <td><code>afterNextRender</code></td>
+                    <td>touch the DOM: focus, measure, third-party library</td>
+                </tr>
+                <tr>
+                    <td>removed</td>
+                    <td><code>ngOnDestroy</code> / <code>DestroyRef</code></td>
+                    <td>clear timers, close connections</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <app-code-snippet [code]="snippets.hooks" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>viewChild()</code>: grab something from your own template</h3>
+    <ul>
+        <li>
+            <code>viewChild('ref')</code> → the element marked <code>#ref</code>
+            (<code>ElementRef</code>): focus it, scroll to it.
+        </li>
+        <li>
+            <code>viewChild(ChildComponent)</code> → the child's instance: call its public methods.
+        </li>
+        <li>
+            It's a signal: <code>undefined</code> until rendered (or inside a false
+            <code>&#64;if</code>). Use <code>viewChild.required()</code> when it's always there.
+        </li>
+        <li>
+            <code>viewChildren()</code> = all matches. <code>contentChild()</code> = something the
+            parent <strong>projected</strong> (<code>ng-content</code>).
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.viewChildCode" />
+</section>

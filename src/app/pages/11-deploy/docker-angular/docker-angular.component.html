@@ -1,0 +1,116 @@
+<h2>Docker · Angular app</h2>
+
+<p>
+    An Angular app is, once built, <strong>just static files</strong> (HTML, JS, CSS). In production
+    there's no <code>ng serve</code>: a web server (nginx) sends those files to the browser. The
+    image builds the app with Node, then keeps only nginx + the files. Full guide:
+    <code>DOCKER_ANGULAR.md</code> ·
+    <a href="https://angular.dev/tools/cli/deployment" target="_blank" rel="noopener"
+        >Angular deployment</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>How it works</h3>
+    <pre class="mb-0"><code>docker build
+  stage 1  node:22-alpine   npm ci → ng build → dist/angular-cheat-sheet/browser/
+  stage 2  nginx:alpine     copy browser/ + nginx.conf          ← the image
+
+docker run -p 8080:80
+  browser → localhost:8080 → nginx (port 80) → index.html, main-ABC.js…</code></pre>
+</section>
+
+<section class="card card-body mb-3">
+    <h3>1. The Dockerfile (multi-stage)</h3>
+    <ul>
+        <li>
+            Put it at the <strong>root</strong> of the Angular project, next to
+            <code>package.json</code>.
+        </li>
+        <li>
+            <code>npm ci</code>, not <code>npm install</code>: installs exactly what's in
+            <code>package-lock.json</code>, fails if it doesn't match. Reproducible builds.
+        </li>
+        <li>
+            The output folder is <code>dist/&lt;project name&gt;/browser</code> (the name is in
+            <code>angular.json</code> → <code>projects</code>). Wrong path = nginx's “Welcome to
+            nginx” page.
+        </li>
+        <li>
+            The <code>.dockerignore</code> is essential: without it your local
+            <code>node_modules</code> (Windows binaries!) is copied into a Linux image.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.dockerfile" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. nginx.conf: the SPA fallback</h3>
+    <p>
+        The Angular router changes the URL <strong>without</strong> asking the server. But on a
+        refresh (or a shared link), the browser asks nginx for <code>/security/login</code>. That
+        file doesn't exist → 404. <code>try_files … /index.html</code> answers
+        <code>index.html</code> for any unknown path and lets Angular show the right page.
+    </p>
+    <ul>
+        <li>
+            Hashed files (<code>main-ABC123.js</code>) can be cached forever: a new build = a new
+            name.
+        </li>
+        <li><code>index.html</code> must not be cached, it's what points to the new files.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.nginx" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>3. The API URL</h3>
+    <p>
+        <code>environment.ts</code> is <strong>baked in at build time</strong>: the image contains
+        <code>http://localhost:3000</code> forever. Two choices:
+    </p>
+    <ul>
+        <li>
+            Keep <code>localhost:3000</code> and publish the API port too (<code>-p 3000:3000</code
+            >). Fine on your PC, not on a server.
+        </li>
+        <li>
+            <strong>Better</strong>: a <code>docker</code> configuration with
+            <strong>relative URLs</strong> (<code>/api</code>). The browser calls the same host as
+            the page, nginx forwards to the API container. No CORS, no hard-coded host. The proxy
+            itself is on the <strong>Compose</strong> page.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.environment" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. Build and run</h3>
+    <app-code-snippet [code]="snippets.run" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            “Welcome to nginx!” instead of your app → the <code>COPY --from=build</code> path is
+            wrong. Check with <code>docker run --rm angular-front ls /usr/share/nginx/html</code>.
+        </li>
+        <li>404 on refresh → <code>try_files</code> is missing or the config wasn't copied.</li>
+        <li>
+            The app calls <code>localhost:3000</code> and fails → the URL was baked at build time.
+            Rebuild with the right configuration.
+        </li>
+        <li>
+            <code>npm ci</code> fails with <code>EUSAGE</code> → <code>package-lock.json</code> is
+            missing or out of sync: run <code>npm install</code> locally and commit the lock file.
+        </li>
+        <li>
+            App served under a sub-path (<code>/app/</code>)? Build with
+            <code>--base-href /app/</code>.
+        </li>
+        <li>
+            <code>ng serve</code> in Docker is for development only: it's slow, big and not secure.
+            Ship nginx.
+        </li>
+    </ul>
+</section>

@@ -1,0 +1,72 @@
+<h2>Common errors (and the fix)</h2>
+
+<p>
+    The errors every junior meets in the first weeks, with the cause and the fix. Type a word from
+    the message (<code>NG0203</code>, <code>provider</code>, <code>CORS</code>...) to filter. Full
+    guide: <code>ERRORS.md</code> ·
+    <a href="https://angular.dev/errors" target="_blank" rel="noopener">Angular error reference</a>.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>How to read an Angular error</h3>
+    <ol class="mb-0">
+        <li>
+            Read the <strong>first red line</strong> in the console. The rest is often a consequence
+            of it.
+        </li>
+        <li>
+            It has a code like <code>NG0203</code>? Open
+            <code>https://angular.dev/errors/NG0203</code>: an explanation and the usual fix.
+        </li>
+        <li>
+            Find <strong>your</strong> file in the stack (<code>user.component.ts:42</code>), skip
+            the <code>node_modules</code> / <code>chunk-xxx.js</code> lines, click it.
+        </li>
+        <li>
+            Build errors (<code>ng serve</code> / <code>ng build</code>) give
+            <code>file:line:col</code> and a <code>TSxxxx</code> or <code>NG8xxx</code> code: fix
+            the first one, the others often disappear.
+        </li>
+        <li>
+            HTTP problem? Open DevTools → <strong>Network</strong>: is there a request at all? Which
+            URL, which status (0, 401, 404, 500), what does the response say?
+        </li>
+    </ol>
+</section>
+
+<div class="mb-3">
+    <input
+        type="search"
+        class="form-control"
+        placeholder="Search a message, a code, a word... (e.g. NG0950, routerLink, CORS)"
+        aria-label="Search errors"
+        [value]="query()"
+        (input)="onSearch($event)"
+    />
+    <small class="text-body-secondary">{{ filtered().length }} / {{ total }} errors</small>
+</div>
+
+@for (group of groups(); track group.category) {
+    <h3 class="mt-4">
+        <span class="badge {{ badges[group.category] }}">{{ group.category }}</span>
+    </h3>
+    @for (e of group.items; track e.message) {
+        <section class="card card-body mb-3">
+            <h4 class="h6 font-monospace text-danger">{{ e.message }}</h4>
+            <p class="mb-1"><strong>Cause:</strong> {{ e.cause }}</p>
+            <p class="mb-2"><strong>Fix:</strong> {{ e.fix }}</p>
+            @if (e.code) {
+                <pre
+                    class="bg-body-tertiary border rounded p-2 mb-2"
+                ><code>{{ e.code }}</code></pre>
+            }
+            @if (e.link) {
+                <a class="small" [routerLink]="e.link.path">→ Demo: {{ e.link.label }}</a>
+            }
+        </section>
+    }
+} @empty {
+    <div class="alert alert-secondary">
+        Nothing found for "{{ query() }}". Try one word of the message, or the NG code.
+    </div>
+}

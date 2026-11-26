@@ -1,0 +1,145 @@
+<h2>Pipes</h2>
+
+<p>
+    A pipe <strong>formats a value for display</strong> in the template, without changing the value
+    in your component: <code ngNonBindable>{{ price | currency }}</code>. Full guide:
+    <code>PIPES.md</code> ·
+    <a href="https://angular.dev/guide/templates/pipes" target="_blank" rel="noopener"
+        >Angular docs</a
+    >.
+</p>
+
+<section class="card card-body mb-3">
+    <h3>1. Built-in pipes (live)</h3>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-3">
+            <thead>
+                <tr>
+                    <th>Template</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>name | uppercase</code></td>
+                    <td>{{ name() | uppercase }}</td>
+                </tr>
+                <tr>
+                    <td><code>name | titlecase</code></td>
+                    <td>{{ name() | titlecase }}</td>
+                </tr>
+                <tr>
+                    <td><code>today | date</code></td>
+                    <td>{{ today | date }}</td>
+                </tr>
+                <tr>
+                    <td><code>today | date: 'dd/MM/yyyy'</code></td>
+                    <td>{{ today | date: 'dd/MM/yyyy' }}</td>
+                </tr>
+                <tr>
+                    <td><code>today | date: 'EEEE d MMMM, HH:mm'</code></td>
+                    <td>{{ today | date: 'EEEE d MMMM, HH:mm' }}</td>
+                </tr>
+                <tr>
+                    <td><code>'2000-09-22' | date: 'longDate'</code></td>
+                    <td>{{ birthdate | date: 'longDate' }}</td>
+                </tr>
+                <tr>
+                    <td><code>1234.5 | currency</code></td>
+                    <td>{{ price | currency }}</td>
+                </tr>
+                <tr>
+                    <td><code>1234.5 | currency: 'EUR'</code></td>
+                    <td>{{ price | currency: 'EUR' }}</td>
+                </tr>
+                <tr>
+                    <td><code>0.42 | percent</code></td>
+                    <td>{{ ratio | percent }}</td>
+                </tr>
+                <tr>
+                    <td><code>pi | number: '1.0-2'</code></td>
+                    <td>{{ pi | number: '1.0-2' }}</td>
+                </tr>
+                <tr>
+                    <td><code>user | json</code></td>
+                    <td>
+                        <code>{{ user | json }}</code>
+                    </td>
+                </tr>
+                <tr>
+                    <td><code>&#64;for (e of user | keyvalue)</code></td>
+                    <td>
+                        @for (entry of user | keyvalue; track entry.key) {
+                            <span class="badge text-bg-secondary me-1"
+                                >{{ entry.key }}: {{ entry.value }}</span
+                            >
+                        }
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>
+            Each pipe must be in the component's <code>imports</code> (<code>DatePipe</code>,
+            <code>CurrencyPipe</code>... from <code>&#64;angular/common</code>).
+        </li>
+        <li>
+            Arguments come after <code>:</code>. Chain pipes with another <code>|</code>: they run
+            left to right.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.builtIn" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>2. Your own pipe</h3>
+    <label class="form-label" for="max">Max length: {{ max() }}</label>
+    <input
+        id="max"
+        type="range"
+        class="form-range"
+        min="5"
+        max="80"
+        [value]="max()"
+        (input)="max.set(+$any($event.target).value)"
+    />
+    <p class="mb-3">
+        <code>description | truncate: {{ max() }}</code> →
+        <strong>{{ description() | truncate: max() }}</strong>
+    </p>
+    <ul>
+        <li>
+            A pipe is a class with <code>&#64;Pipe(&#123; name &#125;)</code> and a
+            <code>transform()</code> method: the value on the left of <code>|</code> is the first
+            parameter.
+        </li>
+        <li>
+            Pipes are <strong>pure</strong>: Angular only re-runs <code>transform()</code> when the
+            input changes, so they're cheaper than calling a method in the template.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.custom" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>Gotchas</h3>
+    <ul class="mb-0">
+        <li>
+            <em>"No pipe found with name 'date'"</em> → <code>DatePipe</code> is missing from the
+            component's <code>imports</code>.
+        </li>
+        <li>
+            A pipe <strong>doesn't change the data</strong>: send the raw value to the API, not the
+            formatted text.
+        </li>
+        <li>
+            Mutating an array (<code>push</code>) doesn't re-run a pure pipe: create a new array
+            (<code>[...list, item]</code>), or use a signal + <code>update()</code>.
+        </li>
+        <li>
+            The <code>async</code> pipe subscribes to an Observable for you: see
+            <a routerLink="/data/http">HTTP + RxJS</a>.
+        </li>
+    </ul>
+</section>

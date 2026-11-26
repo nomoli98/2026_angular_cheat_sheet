@@ -1,0 +1,30 @@
+@if (page(); as current) {
+    <nav class="border-top mt-5 pt-3" aria-label="Learning path">
+        <p class="small text-body-secondary mb-2 text-center">
+            <a class="link-secondary" routerLink="/" [queryParams]="{ tab: current.step.id }"
+                >Step {{ current.stepIndex + 1 }} / {{ total }} · {{ current.step.title }}</a
+            >
+        </p>
+        <div class="d-flex justify-content-between gap-3">
+            <div>
+                @if (previous(); as prev) {
+                    <a class="btn btn-outline-secondary btn-sm text-start" [routerLink]="prev.path">
+                        ← {{ prev.label }}
+                    </a>
+                }
+            </div>
+            <div>
+                @if (next(); as nxt) {
+                    <a class="btn btn-outline-primary btn-sm text-end" [routerLink]="nxt.path">
+                        @if (nxt.stepIndex !== current.stepIndex) {
+                            <span class="d-block small"
+                                >Step {{ nxt.stepIndex + 1 }}: {{ nxt.step.title }}</span
+                            >
+                        }
+                        {{ nxt.label }} →
+                    </a>
+                }
+            </div>
+        </div>
+    </nav>
+}

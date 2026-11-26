@@ -1,0 +1,20 @@
+<h2>🔐 Role area (<code>canActivate: [roleGuard]</code>)</h2>
+
+<section class="card card-body mb-3">
+    <p>
+        <code>roleGuard</code> read <code>data.roles</code> =
+        <code>[{{ roles().join(', ') }}]</code> on the route, and
+        <strong>{{ auth.currentUser()?.name }}</strong> is
+        <code>{{ auth.currentUser()?.role }}</code>: allowed.
+    </p>
+    <p class="mb-2">Now try:</p>
+    <ul class="mb-0">
+        <li>
+            switch <em>Admin</em> off in the navbar → back to the overview with
+            <code>?forbidden=</code> (thanks to <code>runGuardsAndResolvers: 'always'</code>)
+        </li>
+        <li>switch <em>logged in</em> off → the auth page with <code>?returnUrl=</code></li>
+    </ul>
+</section>
+
+<a routerLink="/security/route-security">← Back to route security</a>

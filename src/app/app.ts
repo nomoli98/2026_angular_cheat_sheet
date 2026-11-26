@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthToggleComponent } from '@shared/auth-toggle/auth-toggle.component';
 import { ThemeToggleComponent } from '@shared/theme-toggle/theme-toggle.component';
+import { StepNavComponent } from '@shared/step-nav/step-nav.component';
 
 @Component({
     imports: [
@@ -10,6 +11,7 @@ import { ThemeToggleComponent } from '@shared/theme-toggle/theme-toggle.componen
         RouterLinkActive,
         AuthToggleComponent,
         ThemeToggleComponent,
+        StepNavComponent,
     ],
     selector: 'app-root',
     styleUrl: './app.css',
