@@ -40,22 +40,10 @@ The path is relative to `src/app/`.
 ```bash
 ng g component pages/users/user-list
 ng g service core/services/user
-ng g guard core/guards/auth
-ng g interceptor core/interceptors/token
-ng g pipe shared/pipes/truncate
-ng g directive shared/directives/highlight
-ng g resolver core/resolvers/user
-ng g interface core/entities/user --type=entity
-ng g enum core/enums/role
+ng g c pages/home --dry-run   # shows what WOULD be made
 ```
 
-| Flag             | Effect                       |
-| ---------------- | ---------------------------- |
-| `--skip-tests`   | no `.spec.ts`                |
-| `--inline-style` | styles inside the `.ts`      |
-| `--dry-run`      | shows what **would** be made |
-
-Defaults for every `ng g` live in `angular.json` > `schematics` (this repo: no CSS file, no spec for components).
+Every schematic, every option and the files they create: [`GENERATE.md`](../../03-components/generate/GENERATE.md) (demo page `/components/generate`).
 
 ---
 

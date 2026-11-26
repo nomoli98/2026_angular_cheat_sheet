@@ -76,6 +76,10 @@ export const LEARNING_PATH: PathStep[] = [
         next: 'You have several pages → navigate between them.',
         groups: [
             {
+                title: 'Create',
+                links: [{ path: '/components/generate', label: 'Generate files (ng g)' }],
+            },
+            {
                 title: 'State',
                 links: [
                     { path: '/components/signals', label: 'Signals (signal, computed, effect)' },

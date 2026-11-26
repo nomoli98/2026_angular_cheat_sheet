@@ -3,6 +3,12 @@ import { Routes } from '@angular/router';
 // step 3 of the learning path: /components/...
 export const routes: Routes = [
     {
+        path: 'generate',
+        title: 'Generate files (ng g)',
+        loadComponent: () =>
+            import('./generate/generate.component').then((m) => m.GenerateComponent),
+    },
+    {
         path: 'signals',
         title: 'Signals',
         loadComponent: () => import('./signals/signals.component').then((m) => m.SignalsComponent),

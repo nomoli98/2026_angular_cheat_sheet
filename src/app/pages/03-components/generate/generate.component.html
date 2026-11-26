@@ -1,0 +1,257 @@
+<h2>Generate files (ng g)</h2>
+
+<p>
+    <code>ng generate</code> (<code>ng g</code>) writes the boilerplate for you, in the right folder
+    and with the project's naming. This page lists every option, with the files they create (Angular
+    CLI 22). Full guide: <code>GENERATE.md</code> ·
+    <a href="https://angular.dev/cli/generate" target="_blank" rel="noopener">ng generate docs</a>.
+</p>
+
+<div class="alert alert-info">
+    The outputs below are the <strong>CLI defaults</strong>. This repo changes some of them in
+    <code>angular.json</code> (see section 13), so here <code>ng g c</code> gives
+    <code>user-list.component.ts</code>, not <code>user-list.ts</code>.
+</div>
+
+<section class="card card-body mb-3">
+    <h3>1. Syntax + options for every schematic</h3>
+    <ul>
+        <li>The path is relative to <code>src/app/</code>; the last part is the name.</li>
+        <li>
+            Names are converted for you: <code>user-list</code> → file <code>user-list.ts</code>,
+            class <code>UserList</code>, selector <code>app-user-list</code>.
+        </li>
+        <li>Not sure where it will land? Add <code>--dry-run</code> first.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.basics" />
+</section>
+
+<h3 class="mt-4">Components</h3>
+
+<section class="card card-body mb-3">
+    <h3>2. <code>ng g component</code>: what you get</h3>
+    <ul>
+        <li>
+            A folder with 4 files: <code>.ts</code>, <code>.html</code>, <code>.css</code>,
+            <code>.spec.ts</code>.
+        </li>
+        <li>
+            Angular 22: no <code>.component</code> in the file name, no <code>Component</code> in
+            the class name, and <code>OnPush</code> by default.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.component" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>
+        3. Which files: <code>-t</code>, <code>-s</code>, <code>--style</code>, <code>--flat</code>…
+    </h3>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Option</th>
+                <th>Default</th>
+                <th>Effect</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>-t</code>, <code>--inline-template</code></td>
+                <td>false</td>
+                <td>HTML inside the <code>.ts</code> (<code>template</code>)</td>
+            </tr>
+            <tr>
+                <td><code>-s</code>, <code>--inline-style</code></td>
+                <td>false</td>
+                <td>CSS inside the <code>.ts</code> (<code>styles</code>)</td>
+            </tr>
+            <tr>
+                <td><code>--style</code></td>
+                <td>css</td>
+                <td>
+                    <code>css</code>, <code>scss</code>, <code>sass</code>, <code>less</code> or
+                    <code>none</code>
+                </td>
+            </tr>
+            <tr>
+                <td><code>--skip-tests</code></td>
+                <td>false</td>
+                <td>no <code>.spec.ts</code></td>
+            </tr>
+            <tr>
+                <td><code>--flat</code></td>
+                <td>false</td>
+                <td>no folder named after the component</td>
+            </tr>
+            <tr>
+                <td><code>-b</code>, <code>--display-block</code></td>
+                <td>false</td>
+                <td>adds <code>:host &#123; display: block; &#125;</code></td>
+            </tr>
+            <tr>
+                <td><code>--ng-html</code></td>
+                <td>false</td>
+                <td>template ends in <code>.ng.html</code></td>
+            </tr>
+        </tbody>
+    </table>
+    <app-code-snippet [code]="snippets.componentFiles" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>4. Names + selector: <code>--type</code>, <code>-p</code>, <code>--selector</code>…</h3>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Option</th>
+                <th>Default</th>
+                <th>Effect</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>--type</code></td>
+                <td>-</td>
+                <td>
+                    suffix in the file and class name: <code>home.component.ts</code> /
+                    <code>HomeComponent</code>
+                </td>
+            </tr>
+            <tr>
+                <td><code>--add-type-to-class-name</code></td>
+                <td>true</td>
+                <td><code>false</code>: only the file name gets the type</td>
+            </tr>
+            <tr>
+                <td><code>-p</code>, <code>--prefix</code></td>
+                <td>app</td>
+                <td>start of the selector: <code>app-home</code></td>
+            </tr>
+            <tr>
+                <td><code>--selector</code></td>
+                <td>-</td>
+                <td>pick the whole selector yourself</td>
+            </tr>
+            <tr>
+                <td><code>--skip-selector</code></td>
+                <td>false</td>
+                <td>no selector (page shown only by the router)</td>
+            </tr>
+            <tr>
+                <td><code>--export-default</code></td>
+                <td>false</td>
+                <td><code>export default class</code></td>
+            </tr>
+        </tbody>
+    </table>
+    <app-code-snippet [code]="snippets.componentNaming" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>5. Behaviour: <code>-c</code> change detection, <code>-v</code> encapsulation</h3>
+    <ul>
+        <li>
+            <code>-c OnPush</code> (default): the view updates when a signal or an input changes.
+            <code>-c Eager</code>: checked on every change detection run (old behaviour).
+        </li>
+        <li>
+            <code>-v Emulated</code> (default): CSS scoped to the component. <code>None</code>: CSS
+            becomes global. <code>ShadowDom</code>: real Shadow DOM.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.componentBehaviour" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>6. NgModule options (old projects)</h3>
+    <p>
+        <code>--standalone</code> (default <code>true</code>),
+        <code>-m</code>/<code>--module</code>, <code>--export</code> and
+        <code>--skip-import</code> only matter in projects that still use <code>NgModule</code>.
+        Pipes and directives have the same 4 options.
+    </p>
+    <app-code-snippet [code]="snippets.componentModules" />
+</section>
+
+<h3 class="mt-4">Other schematics</h3>
+
+<section class="card card-body mb-3">
+    <h3>7. <code>ng g service</code></h3>
+    <ul>
+        <li>
+            Angular 22 generates <code>&#64;Service()</code>: a root singleton, like
+            <code>&#64;Injectable(&#123; providedIn: 'root' &#125;)</code>.
+        </li>
+        <li>
+            <code>--injectable</code> gives the old decorator. Options: <code>--type</code>,
+            <code>--flat</code> (default <code>true</code>), <code>--skip-tests</code>.
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.service" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>8. <code>ng g guard</code></h3>
+    <ul>
+        <li><code>--implements</code> picks the interface(s). Without it, the CLI asks.</li>
+        <li>
+            Functional by default (<code>CanActivateFn</code>);
+            <code>--functional=false</code> gives a class.
+        </li>
+        <li>
+            <code>--type-separator</code>: <code>-</code> (default, <code>auth-guard.ts</code>) or
+            <code>.</code> (<code>auth.guard.ts</code>).
+        </li>
+    </ul>
+    <app-code-snippet [code]="snippets.guard" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>9. <code>ng g interceptor</code> + <code>ng g resolver</code></h3>
+    <p>
+        Same options as guards (without <code>--implements</code>). Both are functions by default.
+    </p>
+    <app-code-snippet [code]="snippets.interceptorResolver" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>10. <code>ng g pipe</code> + <code>ng g directive</code></h3>
+    <ul>
+        <li>
+            The pipe's name in templates = the file name in camelCase:
+            <code ngNonBindable>&#123;&#123; text | truncate &#125;&#125;</code>.
+        </li>
+        <li>A directive's selector = prefix + name: <code>[appHighlight]</code>.</li>
+    </ul>
+    <app-code-snippet [code]="snippets.pipeDirective" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>11. <code>interface</code>, <code>enum</code>, <code>class</code></h3>
+    <p>
+        Empty files, but with the right name and folder. <code>class</code> is the only one with a
+        spec.
+    </p>
+    <app-code-snippet [code]="snippets.types" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>12. Project + workspace schematics</h3>
+    <p>
+        These change the configuration rather than adding a class.
+        <code>ng g environments</code> has its own page:
+        <a routerLink="/setup/environments">Environments</a>.
+    </p>
+    <app-code-snippet [code]="snippets.project" />
+</section>
+
+<section class="card card-body mb-3">
+    <h3>13. Change the defaults (<code>angular.json</code>)</h3>
+    <p>
+        Tired of typing the same flags? Put them in <code>angular.json</code> &gt;
+        <code>schematics</code>: key = <code>&#64;schematics/angular:&lt;schematic&gt;</code>, value
+        = the options in camelCase. This is what this repo uses:
+    </p>
+    <app-code-snippet [code]="snippets.defaults" />
+</section>
